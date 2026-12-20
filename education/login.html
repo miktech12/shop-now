@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+
+  <title>Student Login | Pumeka Education</title>
+
+  <link rel="stylesheet" href="education-auth.css">
+</head>
+
+<body>
+
+  <main class="auth-container">
+
+    <a href="/education/" class="auth-logo">
+      PUMEKA<span> EDUCATION</span>
+    </a>
+
+    <section class="auth-card">
+
+      <div class="auth-heading">
+        <p class="auth-label">STUDENT PORTAL</p>
+        <h1>Welcome back</h1>
+        <p>Log in to continue your learning journey.</p>
+      </div>
+
+      <form id="loginForm">
+
+        <div class="form-group">
+          <label for="phone">Phone number</label>
+          <input
+            type="tel"
+            id="phone"
+            placeholder="e.g. 0701234567"
+            autocomplete="tel"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          >
+        </div>
+
+        <p id="authMessage" class="auth-message" aria-live="polite"></p>
+
+        <button type="submit" class="auth-button">
+          Login
+        </button>
+
+      </form>
+
+      <div class="auth-footer">
+        Don't have an account?
+        <a href="/education/register.html">Create account</a>
+      </div>
+
+    </section>
+
+    <p class="auth-bottom">
+      © 2026 PUMEKA EDUCATION
+    </p>
+
+  </main>
+
+  <script type="module" src="education-auth.js"></script>
+
+</body>
+</html>
