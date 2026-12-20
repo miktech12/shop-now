@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+
+  <title>Student Dashboard | Pumeka Education</title>
+
+  <link rel="stylesheet" href="education-auth.css">
+</head>
+
+<body>
+
+  <header class="dashboard-header">
+
+    <a href="/education/" class="auth-logo">
+      PUMEKA<span> EDUCATION</span>
+    </a>
+
+    <button id="logoutButton" class="logout-button">
+      Log out
+    </button>
+
+  </header>
+
+  <main class="dashboard-container">
+
+    <section class="welcome-card">
+
+      <p class="auth-label">STUDENT DASHBOARD</p>
+
+      <h1>Welcome, <span id="studentName">Student</span>!</h1>
+
+      <p>
+        Your learning journey starts here. Access your courses,
+        revision materials and learning resources.
+      </p>
+
+      <div class="student-details">
+        <span>Registered phone:</span>
+        <strong id="studentPhone">Loading...</strong>
+      </div>
+
+    </section>
+
+    <section class="dashboard-section">
+
+      <div class="section-heading">
+        <h2>My Learning</h2>
+        <p>Your subscribed courses will appear here.</p>
+      </div>
+
+      <div class="dashboard-grid">
+
+        <article class="dashboard-card">
+          <div class="dashboard-icon">01</div>
+          <h3>My Courses</h3>
+          <p>Access the courses you have subscribed to.</p>
+          <span class="coming-soon">Coming Soon</span>
+        </article>
+
+        <article class="dashboard-card">
+          <div class="dashboard-icon">02</div>
+          <h3>Study Notes</h3>
+          <p>Read organised notes for your course units.</p>
+          <span class="coming-soon">Coming Soon</span>
+        </article>
+
+        <article class="dashboard-card">
+          <div class="dashboard-icon">03</div>
+          <h3>Past Papers</h3>
+          <p>Practise with examination questions.</p>
+          <span class="coming-soon">Coming Soon</span>
+        </article>
+
+        <article class="dashboard-card">
+          <div class="dashboard-icon">04</div>
+          <h3>Quizzes & Tests</h3>
+          <p>Test your knowledge and track your progress.</p>
+          <span class="coming-soon">Coming Soon</span>
+        </article>
+
+      </div>
+
+    </section>
+
+    <a href="/education/medical/" class="back-link">
+      Explore Medical Courses →
+    </a>
+
+  </main>
+
+  <footer class="dashboard-footer">
+    © 2026 PUMEKA EDUCATION
+  </footer>
+
+  <script type="module" src="education-auth.js"></script>
+
+</body>
+</html>
