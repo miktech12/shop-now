@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+
+  <title>Admin Dashboard | Pumeka Education</title>
+
+  <link rel="stylesheet" href="admin.css">
+</head>
+
+<body>
+
+  <header class="admin-header">
+    <a href="/education/" class="brand">
+      PUMEKA <span>EDUCATION</span>
+    </a>
+
+    <div class="header-actions">
+      <span class="admin-label">ADMINISTRATOR</span>
+      <button id="logoutButton">Logout</button>
+    </div>
+  </header>
+
+  <main class="admin-container">
+
+    <section class="welcome-section">
+      <div>
+        <p class="eyebrow">ADMINISTRATION</p>
+        <h1>Dashboard Overview</h1>
+        <p>Manage students, payments and subscriptions.</p>
+      </div>
+
+      <button id="refreshButton" class="refresh-button">
+        Refresh Data
+      </button>
+    </section>
+
+    <div id="adminMessage" class="admin-message">
+      Checking administrator access...
+    </div>
+
+    <section class="stats-grid">
+
+      <article class="stat-card">
+        <span>Total Students</span>
+        <h2 id="totalStudents">--</h2>
+        <p>Registered accounts</p>
+      </article>
+
+      <article class="stat-card">
+        <span>Total Subscriptions</span>
+        <h2 id="totalSubscriptions">--</h2>
+        <p>All subscription records</p>
+      </article>
+
+      <article class="stat-card">
+        <span>Active Subscriptions</span>
+        <h2 id="activeSubscriptions">--</h2>
+        <p>Currently active</p>
+      </article>
+
+      <article class="stat-card">
+        <span>Pending Payments</span>
+        <h2 id="pendingPayments">--</h2>
+        <p>Awaiting verification</p>
+      </article>
+
+    </section>
+
+    <section class="dashboard-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Recent Students</h2>
+          <p>Recently registered students.</p>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Student Name</th>
+              <th>Phone Number</th>
+              <th>Registration Date</th>
+            </tr>
+          </thead>
+
+          <tbody id="studentsTable">
+            <tr>
+              <td colspan="3">Loading students...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <section class="dashboard-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Recent Payments</h2>
+          <p>Review submitted payment transactions.</p>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Amount</th>
+              <th>Provider</th>
+              <th>Transaction Reference</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+
+          <tbody id="paymentsTable">
+            <tr>
+              <td colspan="4">Loading payments...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <section class="dashboard-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Subscriptions</h2>
+          <p>Monitor student subscriptions.</p>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Course ID</th>
+              <th>Plan ID</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+
+          <tbody id="subscriptionsTable">
+            <tr>
+              <td colspan="4">Loading subscriptions...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="admin-footer">
+    Pumeka Education Administration · 2026
+  </footer>
+
+  <script type="module" src="admin.js"></script>
+
+</body>
+</html>
