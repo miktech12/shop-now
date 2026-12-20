@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,7 +14,6 @@
 <body>
 
   <header class="dashboard-header">
-
     <a href="/education/" class="auth-logo">
       PUMEKA<span> EDUCATION</span>
     </a>
@@ -21,13 +21,11 @@
     <button id="logoutButton" class="logout-button">
       Log out
     </button>
-
   </header>
 
   <main class="dashboard-container">
 
     <section class="welcome-card">
-
       <p class="auth-label">STUDENT DASHBOARD</p>
 
       <h1>Welcome, <span id="studentName">Student</span>!</h1>
@@ -41,48 +39,103 @@
         <span>Registered phone:</span>
         <strong id="studentPhone">Loading...</strong>
       </div>
-
     </section>
 
+    <!-- MY COURSES -->
     <section class="dashboard-section">
-
       <div class="section-heading">
-        <h2>My Learning</h2>
-        <p>Your subscribed courses will appear here.</p>
+        <h2>My Courses</h2>
+        <p>Your active subscriptions will appear here.</p>
+      </div>
+
+      <div id="myCourses" class="subscription-list">
+        <p>Loading your courses...</p>
+      </div>
+    </section>
+
+    <!-- COURSE CATALOGUE -->
+    <section class="dashboard-section">
+      <div class="section-heading">
+        <h2>Explore Medical Courses</h2>
+        <p>Select a course to view its subscription plans.</p>
+      </div>
+
+      <div id="courseCatalogue" class="dashboard-grid">
+        <p>Loading available courses...</p>
+      </div>
+    </section>
+
+    <!-- SUBSCRIPTION SELECTION -->
+    <section class="dashboard-section" id="subscriptionSection" hidden>
+      <div class="section-heading">
+        <h2>Choose Your Subscription</h2>
+        <p id="selectedCourseName">Selected course</p>
+      </div>
+
+      <div class="subscription-options">
+
+        <button class="plan-option" data-plan="monthly">
+          <span class="plan-name">Monthly</span>
+          <strong>UGX 10,000</strong>
+          <small>30 days of access</small>
+        </button>
+
+        <button class="plan-option" data-plan="yearly">
+          <span class="plan-name">Yearly</span>
+          <strong>UGX 100,000</strong>
+          <small>365 days of access</small>
+          <span class="plan-saving">Save UGX 20,000</span>
+        </button>
+
+      </div>
+
+      <div class="subscription-summary">
+        <p>Selected course: <strong id="summaryCourse">None</strong></p>
+        <p>Selected plan: <strong id="summaryPlan">None</strong></p>
+        <p>Total price: <strong id="summaryPrice">UGX 0</strong></p>
+
+        <button id="subscriptionContinue" class="auth-button" disabled>
+          Payment setup coming next
+        </button>
+
+        <p class="subscription-note">
+          Payment activation will be available after Mobile Money
+          payment integration.
+        </p>
+      </div>
+    </section>
+
+    <!-- LEARNING RESOURCES -->
+    <section class="dashboard-section">
+      <div class="section-heading">
+        <h2>Learning Resources</h2>
+        <p>Your learning tools and resources.</p>
       </div>
 
       <div class="dashboard-grid">
 
         <article class="dashboard-card">
           <div class="dashboard-icon">01</div>
-          <h3>My Courses</h3>
-          <p>Access the courses you have subscribed to.</p>
-          <span class="coming-soon">Coming Soon</span>
-        </article>
-
-        <article class="dashboard-card">
-          <div class="dashboard-icon">02</div>
           <h3>Study Notes</h3>
           <p>Read organised notes for your course units.</p>
           <span class="coming-soon">Coming Soon</span>
         </article>
 
         <article class="dashboard-card">
-          <div class="dashboard-icon">03</div>
+          <div class="dashboard-icon">02</div>
           <h3>Past Papers</h3>
           <p>Practise with examination questions.</p>
           <span class="coming-soon">Coming Soon</span>
         </article>
 
         <article class="dashboard-card">
-          <div class="dashboard-icon">04</div>
+          <div class="dashboard-icon">03</div>
           <h3>Quizzes & Tests</h3>
           <p>Test your knowledge and track your progress.</p>
           <span class="coming-soon">Coming Soon</span>
         </article>
 
       </div>
-
     </section>
 
     <a href="/education/medical/" class="back-link">
