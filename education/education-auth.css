@@ -1,1 +1,540 @@
+/* =========================================
+   PUMEKA EDUCATION - AUTHENTICATION STYLES
+   ========================================= */
 
+:root {
+  --auth-dark: #101114;
+  --auth-card: #191b20;
+  --auth-card2: #22252c;
+  --auth-yellow: #dfff00;
+  --auth-white: #ffffff;
+  --auth-muted: #a6a8ad;
+  --auth-border: #303239;
+}
+
+/* GLOBAL */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--auth-dark);
+  color: var(--auth-white);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+a {
+  text-decoration: none;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+/* =========================================
+   AUTHENTICATION PAGES
+   ========================================= */
+
+.auth-container {
+  min-height: 100vh;
+  padding: 35px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-logo {
+  color: var(--auth-white);
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: -1px;
+  margin-bottom: 30px;
+}
+
+.auth-logo span {
+  color: var(--auth-yellow);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 35px;
+  background: var(--auth-card);
+  border: 1px solid var(--auth-border);
+  border-radius: 16px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.25);
+}
+
+.auth-heading {
+  margin-bottom: 30px;
+}
+
+.auth-label {
+  color: var(--auth-yellow);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.auth-heading h1 {
+  color: var(--auth-white);
+  font-size: 30px;
+  margin: 0 0 12px;
+}
+
+.auth-heading p {
+  color: var(--auth-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* FORM */
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  color: var(--auth-white);
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 9px;
+}
+
+.form-group input {
+  width: 100%;
+  height: 50px;
+  padding: 0 15px;
+  background: var(--auth-dark);
+  color: var(--auth-white);
+  border: 1px solid var(--auth-border);
+  border-radius: 8px;
+  outline: none;
+  font-size: 14px;
+  transition: border 0.2s ease;
+}
+
+.form-group input:focus {
+  border-color: var(--auth-yellow);
+}
+
+.form-group input::placeholder {
+  color: #777980;
+}
+
+.form-group small {
+  display: block;
+  margin-top: 8px;
+  color: var(--auth-muted);
+  font-size: 11px;
+}
+
+/* BUTTON */
+
+.auth-button {
+  width: 100%;
+  height: 52px;
+  background: var(--auth-yellow);
+  color: #101114;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.auth-button:hover {
+  background: #c8e600;
+  transform: translateY(-2px);
+}
+
+.auth-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* MESSAGES */
+
+.auth-message {
+  min-height: 18px;
+  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.auth-message.success {
+  color: #7dff9a;
+}
+
+.auth-message.error {
+  color: #ff7777;
+}
+
+/* AUTH FOOTER */
+
+.auth-footer {
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid var(--auth-border);
+  text-align: center;
+  color: var(--auth-muted);
+  font-size: 13px;
+}
+
+.auth-footer a {
+  color: var(--auth-yellow);
+  font-weight: 700;
+}
+
+.auth-footer a:hover {
+  text-decoration: underline;
+}
+
+.auth-bottom {
+  margin-top: 30px;
+  color: #777980;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+/* =========================================
+   STUDENT DASHBOARD
+   ========================================= */
+
+.dashboard-header {
+  min-height: 75px;
+  padding: 15px 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--auth-border);
+  background: var(--auth-card);
+}
+
+.dashboard-header .auth-logo {
+  margin: 0;
+  font-size: 21px;
+}
+
+.logout-button {
+  padding: 11px 20px;
+  background: transparent;
+  color: var(--auth-yellow);
+  border: 1px solid var(--auth-yellow);
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background: var(--auth-yellow);
+  color: var(--auth-dark);
+}
+
+.logout-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dashboard-container {
+  width: 90%;
+  max-width: 1150px;
+  margin: 45px auto;
+}
+
+.welcome-card {
+  padding: 40px;
+  background: var(--auth-card);
+  border: 1px solid var(--auth-border);
+  border-radius: 15px;
+}
+
+.welcome-card h1 {
+  font-size: 32px;
+  margin: 15px 0;
+}
+
+.welcome-card h1 span {
+  color: var(--auth-yellow);
+}
+
+.welcome-card > p:not(.auth-label) {
+  max-width: 650px;
+  color: var(--auth-muted);
+  line-height: 1.8;
+  font-size: 14px;
+}
+
+.student-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid var(--auth-border);
+  font-size: 13px;
+}
+
+.student-details span {
+  color: var(--auth-muted);
+}
+
+.student-details strong {
+  color: var(--auth-yellow);
+}
+
+/* DASHBOARD SECTION */
+
+.dashboard-section {
+  margin-top: 45px;
+}
+
+.section-heading {
+  margin-bottom: 25px;
+}
+
+.section-heading h2 {
+  color: var(--auth-white);
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+
+.section-heading p {
+  color: var(--auth-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* DASHBOARD GRID */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.dashboard-card {
+  padding: 27px;
+  background: var(--auth-card);
+  border: 1px solid var(--auth-border);
+  border-radius: 12px;
+  transition: 0.2s ease;
+}
+
+.dashboard-card:hover {
+  border-color: var(--auth-yellow);
+  transform: translateY(-3px);
+}
+
+.dashboard-icon {
+  width: 43px;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--auth-yellow);
+  color: var(--auth-dark);
+  border-radius: 9px;
+  font-weight: 900;
+  margin-bottom: 20px;
+}
+
+.dashboard-card h3 {
+  color: var(--auth-white);
+  font-size: 18px;
+}
+
+.dashboard-card p {
+  color: var(--auth-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.coming-soon {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 7px 12px;
+  background: rgba(223, 255, 0, 0.08);
+  color: var(--auth-yellow);
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* DASHBOARD LINKS */
+
+.back-link {
+  display: inline-block;
+  margin-top: 35px;
+  color: var(--auth-yellow);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.dashboard-footer {
+  padding: 25px;
+  border-top: 1px solid var(--auth-border);
+  color: var(--auth-muted);
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+/* =========================================
+   MEDICAL PAGE ACCOUNT SECTION
+   ========================================= */
+
+.medical-account-section {
+  padding: 35px 0;
+  background: var(--auth-dark);
+}
+
+.medical-account-card {
+  background: var(--auth-card);
+  border: 1px solid var(--auth-border);
+  border-radius: 16px;
+  padding: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+}
+
+.medical-account-card h2 {
+  color: var(--auth-white);
+  font-size: 25px;
+  margin: 12px 0;
+}
+
+.medical-account-card p {
+  color: var(--auth-muted);
+  line-height: 1.7;
+  max-width: 520px;
+  font-size: 14px;
+}
+
+.medical-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.medical-account-actions .btn {
+  text-decoration: none;
+  text-align: center;
+  padding: 13px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.medical-account-actions .btn:not(.primary) {
+  color: var(--auth-white);
+  border: 1px solid #555;
+  background: transparent;
+  transition: 0.2s ease;
+}
+
+.medical-account-actions .btn:not(.primary):hover {
+  border-color: var(--auth-yellow);
+  color: var(--auth-yellow);
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+   ========================================= */
+
+@media (max-width: 700px) {
+
+  .auth-container {
+    padding: 25px 15px;
+  }
+
+  .auth-card {
+    padding: 25px 20px;
+  }
+
+  .auth-heading h1 {
+    font-size: 26px;
+  }
+
+  .dashboard-header {
+    padding: 15px 5%;
+  }
+
+  .dashboard-header .auth-logo {
+    font-size: 17px;
+  }
+
+  .dashboard-container {
+    width: 92%;
+    margin: 25px auto;
+  }
+
+  .welcome-card {
+    padding: 25px 20px;
+  }
+
+  .welcome-card h1 {
+    font-size: 25px;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-card {
+    padding: 23px;
+  }
+
+  .medical-account-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 23px;
+  }
+
+  .medical-account-card h2 {
+    font-size: 22px;
+  }
+
+  .medical-account-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .medical-account-actions .btn {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+}
+
+@media (max-width: 380px) {
+
+  .auth-card {
+    padding: 22px 16px;
+  }
+
+  .auth-heading h1 {
+    font-size: 23px;
+  }
+
+  .welcome-card h1 {
+    font-size: 22px;
+  }
+
+}
