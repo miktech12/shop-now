@@ -538,3 +538,114 @@ input {
   }
 
 }
+
+/* SUBSCRIPTION CATALOGUE */
+
+.subscription-list {
+  display: grid;
+  gap: 14px;
+}
+
+.subscription-item {
+  background: #191b20;
+  border: 1px solid #303238;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.subscription-item h3 {
+  margin: 0 0 8px;
+}
+
+.subscription-item p {
+  color: #aaa;
+  margin: 5px 0;
+}
+
+.subscription-status {
+  display: inline-block;
+  margin-top: 10px;
+  color: #dfff00;
+  font-size: 13px;
+}
+
+.course-select-button {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 11px 16px;
+  background: #dfff00;
+  color: #101114;
+  border: 0;
+  border-radius: 7px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.subscription-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.plan-option {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  background: #191b20;
+  color: white;
+  border: 1px solid #303238;
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan-option strong {
+  font-size: 21px;
+  color: #dfff00;
+}
+
+.plan-option small {
+  color: #aaa;
+}
+
+.plan-option.selected {
+  border: 2px solid #dfff00;
+}
+
+.plan-saving {
+  color: #dfff00;
+  font-size: 12px;
+}
+
+.subscription-summary {
+  margin-top: 20px;
+  padding: 20px;
+  background: #191b20;
+  border-radius: 12px;
+}
+
+.subscription-summary p {
+  color: #bbb;
+}
+
+.subscription-summary strong {
+  color: white;
+}
+
+.subscription-note {
+  font-size: 13px;
+  color: #999;
+  line-height: 1.6;
+}
+
+.subscription-summary button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .subscription-options {
+    grid-template-columns: 1fr;
+  }
+}
