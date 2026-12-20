@@ -1,4 +1,3 @@
-
 const courses = [
   {
     name: "Clinical Medicine",
@@ -44,18 +43,23 @@ const searchInput = document.getElementById("courseSearch");
 function displayCourses(search = "") {
   if (!catalogue) return;
 
+  const query = search.trim().toLowerCase();
+
   const filtered = courses.filter(course =>
     `${course.name} ${course.category} ${course.description}`
       .toLowerCase()
-      .includes(search.toLowerCase())
+      .includes(query)
   );
 
   catalogue.innerHTML = "";
 
   if (filtered.length === 0) {
-    catalogue.innerHTML = `
-      <p class="no-courses">No courses found. Try another search.</p>
-    `;
+    const empty = document.createElement("p");
+    empty.className = "no-courses";
+    empty.textContent = query
+      ? `No courses found for "${search.trim()}". Try another search.`
+      : "No courses available yet.";
+    catalogue.appendChild(empty);
     return;
   }
 
@@ -90,4 +94,3 @@ if (searchInput) {
 }
 
 displayCourses();
-
