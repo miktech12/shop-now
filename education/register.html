@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+
+  <title>Student Registration | Pumeka Education</title>
+
+  <link rel="stylesheet" href="education-auth.css">
+</head>
+
+<body>
+
+  <main class="auth-container">
+
+    <a href="/education/" class="auth-logo">
+      PUMEKA<span> EDUCATION</span>
+    </a>
+
+    <section class="auth-card">
+
+      <div class="auth-heading">
+        <p class="auth-label">STUDENT ACCOUNT</p>
+        <h1>Create your account</h1>
+        <p>Join Pumeka Education and access your learning resources.</p>
+      </div>
+
+      <form id="registerForm">
+
+        <div class="form-group">
+          <label for="fullName">Full name</label>
+          <input
+            type="text"
+            id="fullName"
+            placeholder="Enter your full name"
+            autocomplete="name"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Phone number</label>
+          <input
+            type="tel"
+            id="phone"
+            placeholder="e.g. 0701234567"
+            autocomplete="tel"
+            required
+          >
+          <small>Use your Ugandan number or international format.</small>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Create password</label>
+          <input
+            type="password"
+            id="password"
+            placeholder="At least 8 characters"
+            autocomplete="new-password"
+            minlength="8"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirm password</label>
+          <input
+            type="password"
+            id="confirmPassword"
+            placeholder="Enter your password again"
+            autocomplete="new-password"
+            required
+          >
+        </div>
+
+        <p id="authMessage" class="auth-message" aria-live="polite"></p>
+
+        <button type="submit" class="auth-button">
+          Create Account
+        </button>
+
+      </form>
+
+      <div class="auth-footer">
+        Already have an account?
+        <a href="/education/login.html">Log in</a>
+      </div>
+
+    </section>
+
+    <p class="auth-bottom">
+      © 2026 PUMEKA EDUCATION
+    </p>
+
+  </main>
+
+  <script type="module" src="education-auth.js"></script>
+
+  <script>
+    document.getElementById("registerForm").addEventListener("submit", function(event) {
+      const password = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+      const message = document.getElementById("authMessage");
+
+      if (password !== confirmPassword) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        message.textContent = "Your passwords do not match.";
+        message.className = "auth-message error";
+      }
+    }, true);
+  </script>
+
+</body>
+</html>
