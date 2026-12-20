@@ -21,7 +21,7 @@
 
       <div class="nav-links">
         <a href="/">Home</a>
-        <a href="/shop/">Shop</a>
+        <a href="/">Shop</a>
         <a href="/education/" class="active">Education</a>
         <a href="#categories">Courses</a>
         <a href="#contact">Contact</a>
@@ -33,8 +33,11 @@
 
 <main>
 
+  <!-- HERO SECTION -->
+
   <section class="hero">
-    <div class="container">
+    <div class="container hero-container">
+
       <div class="hero-content">
 
         <span class="tag">WELCOME TO PUMEKA EDUCATION</span>
@@ -51,22 +54,48 @@
           designed to help you achieve more.
         </p>
 
-        <a href="#categories" class="btn primary">
-          Explore Resources →
-        </a>
+        <div class="hero-buttons">
+          <a href="#categories" class="btn primary">
+            Explore Resources →
+          </a>
 
-        <a href="#categories" class="btn secondary">
-          Discover Courses
-        </a>
+          <a href="#catalogue" class="btn secondary">
+            Find Your Course
+          </a>
+        </div>
+
+        <div class="hero-note">
+          Learning resources for every stage of your journey.
+        </div>
 
       </div>
+
+      <div class="hero-visual">
+
+        <img
+          src="https://images.unsplash.com/photo-1762512346988-045f4d5ad2b3?auto=format&fit=crop&w=1400&q=85"
+          alt="Students studying together with books and learning materials"
+          class="hero-image"
+        >
+
+        <div class="image-caption">
+          <span class="caption-dot"></span>
+          <span>Learn. Grow. Achieve.</span>
+        </div>
+
+      </div>
+
     </div>
   </section>
+
+
+  <!-- CATEGORIES -->
 
   <section class="categories" id="categories">
     <div class="container">
 
       <div class="section-heading">
+        <span class="section-label">EXPLORE</span>
         <h2>Explore Your Education</h2>
         <p>Select your academic category to discover available resources.</p>
       </div>
@@ -75,42 +104,61 @@
 
         <a href="/education/medical/" class="category">
           <div class="category-icon">🩺</div>
+
+          <span class="card-label">HEALTH SCIENCES</span>
+
           <h3>Medical & Allied Health</h3>
+
           <p>
             Medical notes, course units, past papers,
             clinical guides and revision materials.
           </p>
-          <span class="explore">Explore Medical →</span>
+
+          <span class="explore">Explore Medical <span>→</span></span>
         </a>
 
         <a href="/education/uce/" class="category">
           <div class="category-icon">📚</div>
+
+          <span class="card-label">O-LEVEL</span>
+
           <h3>UCE Students</h3>
+
           <p>
             Subject notes, topical questions,
             examination papers and marking guides.
           </p>
-          <span class="explore">Explore UCE →</span>
+
+          <span class="explore">Explore UCE <span>→</span></span>
         </a>
 
         <a href="/education/uace/" class="category">
           <div class="category-icon">🎓</div>
+
+          <span class="card-label">A-LEVEL</span>
+
           <h3>UACE Students</h3>
+
           <p>
             Advanced level resources, revision notes,
             past papers and examination preparation.
           </p>
-          <span class="explore">Explore UACE →</span>
+
+          <span class="explore">Explore UACE <span>→</span></span>
         </a>
 
       </div>
     </div>
   </section>
 
+
+  <!-- COURSE CATALOGUE -->
+
   <section class="catalogue" id="catalogue">
     <div class="container">
 
       <div class="section-heading">
+        <span class="section-label">FIND YOUR PATH</span>
         <h2>Find Your Course</h2>
         <p>Search across Medical, UCE and UACE resources.</p>
       </div>
@@ -130,8 +178,12 @@
     </div>
   </section>
 
+
+  <!-- FEATURES -->
+
   <section class="features">
     <div class="container">
+
       <div class="feature-grid">
 
         <div class="feature">
@@ -146,27 +198,39 @@
 
         <div class="feature">
           <h3>Affordable Learning</h3>
-          <p>Subscribe to the subjects you need.</p>
+          <p>Learning resources designed with students in mind.</p>
         </div>
 
       </div>
     </div>
   </section>
 
+
+  <!-- CALL TO ACTION -->
+
   <section class="cta" id="contact">
     <div class="container">
+
+      <span class="section-label">YOUR JOURNEY STARTS HERE</span>
+
       <h2>Your Future Starts Here.</h2>
+
       <p>
         Discover learning resources and take your
         academic preparation to the next level.
       </p>
+
       <a href="#categories" class="btn primary">
         Start Exploring →
       </a>
+
     </div>
   </section>
 
 </main>
+
+
+<!-- FOOTER -->
 
 <footer>
   <div class="container footer-content">
@@ -176,5 +240,6 @@
 </footer>
 
 <script src="educationindex.js"></script>
+
 </body>
 </html>
