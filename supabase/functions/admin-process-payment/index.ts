@@ -26,7 +26,6 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Get environment variables
     const url = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -37,7 +36,6 @@ Deno.serve(async (req) => {
       }, 500);
     }
 
-    // Verify logged-in user
     const authorization = req.headers.get("Authorization");
 
     if (!authorization) {
@@ -61,10 +59,8 @@ Deno.serve(async (req) => {
       return respond({ error: "Invalid login session." }, 401);
     }
 
-    // Create server-side administrator client
     const adminClient = createClient(url, serviceKey);
 
-    // Verify administrator permissions
     const { data: admin, error: adminError } = await adminClient
       .from("platform_admins")
       .select("user_id")
@@ -77,8 +73,12 @@ Deno.serve(async (req) => {
       }, 403);
     }
 
-    // Read request
-    const body = await req.json();
+    let body: { payment_id?: unknown; action?: unknown };
+    try {
+      body = await req.json();
+    } catch {
+      return respond({ error: "Invalid request body." }, 400);
+    }
 
     const paymentId = body.payment_id;
     const action = body.action;
@@ -90,17 +90,16 @@ Deno.serve(async (req) => {
       return respond({ error: "Invalid payment ID." }, 400);
     }
 
-    if (!["approve", "reject"].includes(action)) {
+    if (action !== "approve" && action !== "reject") {
       return respond({ error: "Invalid payment action." }, 400);
     }
 
-    // Retrieve payment
-    const { data: payment, error: paymentError } =
-      await adminClient
-        .from("payment_transactions")
-        .select("*")
-        .eq("id", paymentId)
-        .maybeSingle();
+    // Pre-flight checks so the frontend receives clean HTTP status codes.
+    const { data: payment, error: paymentError } = await adminClient
+      .from("payment_transactions")
+      .select("*")
+      .eq("id", paymentId)
+      .maybeSingle();
 
     if (paymentError || !payment) {
       return respond({ error: "Payment record not found." }, 404);
@@ -112,13 +111,11 @@ Deno.serve(async (req) => {
       }, 409);
     }
 
-    // Retrieve subscription
-    const { data: subscription, error: subscriptionError } =
-      await adminClient
-        .from("student_subscriptions")
-        .select("*")
-        .eq("id", payment.subscription_id)
-        .maybeSingle();
+    const { data: subscription, error: subscriptionError } = await adminClient
+      .from("student_subscriptions")
+      .select("*")
+      .eq("id", payment.subscription_id)
+      .maybeSingle();
 
     if (subscriptionError || !subscription) {
       return respond({ error: "Subscription not found." }, 404);
@@ -136,125 +133,90 @@ Deno.serve(async (req) => {
       }, 409);
     }
 
-    // Reject payment
-    if (action === "reject") {
-      const { data: rejected, error: rejectError } =
-        await adminClient
-          .from("payment_transactions")
-          .update({
-            status: "failed",
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", paymentId)
-          .eq("status", "pending")
-          .select("id")
-          .maybeSingle();
-
-      if (rejectError || !rejected) {
-        return respond({
-          error: "Payment rejection failed. Refresh and try again.",
-        }, 409);
-      }
-
-      return respond({
-        success: true,
-        message: "Payment rejected successfully.",
-      });
-    }
-
-    // Retrieve subscription plan
-    const { data: plan, error: planError } =
-      await adminClient
+    if (action === "approve") {
+      const { data: plan, error: planError } = await adminClient
         .from("subscription_plans")
         .select("*")
         .eq("id", subscription.plan_id)
         .maybeSingle();
 
-    if (planError || !plan) {
-      return respond({ error: "Subscription plan not found." }, 404);
+      if (planError || !plan) {
+        return respond({ error: "Subscription plan not found." }, 404);
+      }
+
+      if (
+        !Number.isInteger(payment.amount_ugx) ||
+        payment.amount_ugx !== plan.price_ugx
+      ) {
+        return respond({
+          error: "Payment amount does not match the subscription price.",
+        }, 400);
+      }
+
+      if (!Number.isInteger(plan.duration_days) || plan.duration_days <= 0) {
+        return respond({
+          error: "Invalid subscription duration.",
+        }, 400);
+      }
     }
 
-    // Verify payment amount
-    if (
-      !Number.isInteger(payment.amount_ugx) ||
-      payment.amount_ugx !== plan.price_ugx
-    ) {
-      return respond({
-        error: "Payment amount does not match the subscription price.",
-      }, 400);
-    }
-
-    if (
-      !Number.isInteger(plan.duration_days) ||
-      plan.duration_days <= 0
-    ) {
-      return respond({
-        error: "Invalid subscription duration.",
-      }, 400);
-    }
-
-    // Activate payment first, using a pending-status condition
-    const { data: approvedPayment, error: approvalError } =
-      await adminClient
-        .from("payment_transactions")
-        .update({
-          status: "successful",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", paymentId)
-        .eq("status", "pending")
-        .select("id")
-        .maybeSingle();
-
-    if (approvalError || !approvedPayment) {
-      return respond({
-        error: "Payment could not be approved. Refresh and try again.",
-      }, 409);
-    }
-
-    // Activate subscription
-    const startDate = new Date();
-    const endDate = new Date(
-      startDate.getTime() + plan.duration_days * 24 * 60 * 60 * 1000
+    // Atomic approval/rejection + subscription update inside PostgreSQL.
+    const { data: rpcResult, error: rpcError } = await adminClient.rpc(
+      "admin_process_payment",
+      {
+        p_payment_id: paymentId,
+        p_action: action,
+      },
     );
 
-    const { data: activatedSubscription, error: activationError } =
-      await adminClient
-        .from("student_subscriptions")
-        .update({
-          status: "active",
-          starts_at: startDate.toISOString(),
-          ends_at: endDate.toISOString(),
-          updated_at: startDate.toISOString(),
-        })
-        .eq("id", subscription.id)
-        .eq("status", "pending")
-        .select("id")
-        .maybeSingle();
+    if (rpcError) {
+      console.error("admin_process_payment RPC error:", rpcError);
+      const msg = rpcError.message || "Payment processing failed.";
 
-    if (activationError || !activatedSubscription) {
-      // Attempt to restore payment to pending if activation fails
-      await adminClient
-        .from("payment_transactions")
-        .update({
-          status: "pending",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", paymentId)
-        .eq("status", "successful");
+      if (msg.includes("not found")) {
+        return respond({ error: "Record not found. Refresh and try again." }, 404);
+      }
 
-      return respond({
-        error: "Subscription activation failed. Payment approval was rolled back where possible.",
-      }, 500);
+      if (
+        msg.includes("not pending") ||
+        msg.includes("Duplicate") ||
+        msg.includes("already")
+      ) {
+        return respond({ error: msg }, 409);
+      }
+
+      if (
+        msg.includes("does not match") ||
+        msg.includes("mismatch") ||
+        msg.includes("no transaction reference") ||
+        msg.includes("Invalid")
+      ) {
+        return respond({ error: msg }, 400);
+      }
+
+      return respond({ error: "Payment processing failed." }, 500);
     }
+
+    if (action === "reject") {
+      return respond({
+        success: true,
+        message: "Payment rejected successfully.",
+        result: rpcResult,
+      });
+    }
+
+    const expiresAt =
+      rpcResult && typeof rpcResult === "object" && "ends_at" in rpcResult
+        ? (rpcResult as { ends_at: string }).ends_at
+        : null;
 
     return respond({
       success: true,
       message: "Payment approved and subscription activated.",
       subscription_id: subscription.id,
-      expires_at: endDate.toISOString(),
+      expires_at: expiresAt,
+      result: rpcResult,
     });
-
   } catch (error) {
     console.error("PAYMENT PROCESSING ERROR:", error);
 
