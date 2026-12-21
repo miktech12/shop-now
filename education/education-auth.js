@@ -182,8 +182,6 @@ if (loginForm) {
 
             showMessage(message, "");
 
-            // Authenticate through the login-student Edge Function.
-
             const { data, error } = await supabase.functions.invoke(
                 "login-student",
                 {
@@ -213,8 +211,6 @@ if (loginForm) {
                 );
             }
 
-            // Establish the Supabase session.
-
             const { error: sessionError } =
                 await supabase.auth.setSession({
                     access_token: data.session.access_token,
@@ -232,8 +228,6 @@ if (loginForm) {
                 "Login successful. Redirecting...",
                 "success"
             );
-
-            // Redirect to student dashboard.
 
             window.location.replace(
                 "/education/dashboard.html"
@@ -411,7 +405,11 @@ async function loadMyCourses(studentId) {
                     ${
                         status === "active"
                         ? "Subscription active"
-                        : "Access not yet activated"
+                        : status === "pending"
+                            ? "Awaiting payment verification"
+                            : status === "expired"
+                                ? "Subscription expired"
+                                : "Access not yet activated"
                     }
                 </span>
 
@@ -640,7 +638,7 @@ function renderPlans() {
 
 
 // ======================================
-// RESET PLAN SELECTION
+// RESET PLAN SELECTION + CONTINUE BUTTON
 // ======================================
 
 function updatePlanButtons() {
@@ -651,17 +649,85 @@ function updatePlanButtons() {
 
     });
 
+    hidePaymentSection();
+
+    updateContinueButton();
+
+}
+
+
+function updateContinueButton() {
+
     const continueButton =
         document.getElementById("subscriptionContinue");
 
-    if (continueButton) {
+    if (!continueButton) return;
+
+    if (selectedCourse && selectedPlan) {
+
+        continueButton.disabled = false;
+        continueButton.textContent = "Continue to Payment";
+
+    } else {
 
         continueButton.disabled = true;
-
-        continueButton.textContent =
-            "Payment setup coming next";
+        continueButton.textContent = "Select a plan to continue";
 
     }
+
+}
+
+
+function hidePaymentSection() {
+
+    const paymentSection =
+        document.getElementById("paymentSection");
+
+    if (paymentSection) {
+        paymentSection.hidden = true;
+    }
+
+    const paymentForm =
+        document.getElementById("paymentForm");
+
+    if (paymentForm) {
+        paymentForm.reset();
+    }
+
+    const paymentMessage =
+        document.getElementById("paymentMessage");
+
+    if (paymentMessage) {
+        paymentMessage.textContent = "";
+        paymentMessage.className = "auth-message";
+    }
+
+}
+
+
+function openPaymentSection() {
+
+    if (!selectedCourse || !selectedPlan) return;
+
+    const paymentSection =
+        document.getElementById("paymentSection");
+
+    if (!paymentSection) return;
+
+    const paymentAmount =
+        document.getElementById("paymentAmount");
+
+    if (paymentAmount) {
+        paymentAmount.textContent =
+            formatUGX(selectedPlan.price_ugx);
+    }
+
+    paymentSection.hidden = false;
+
+    paymentSection.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
 
 }
 
@@ -684,6 +750,8 @@ document.querySelectorAll(".plan-option").forEach(button => {
 
         selectedPlan = plan;
 
+        hidePaymentSection();
+
         document.querySelectorAll(".plan-option").forEach(item => {
 
             item.classList.remove("selected");
@@ -704,9 +772,161 @@ document.querySelectorAll(".plan-option").forEach(button => {
             "summaryPrice"
         ).textContent = formatUGX(plan.price_ugx);
 
+        updateContinueButton();
+
     });
 
 });
+
+
+// ======================================
+// CONTINUE TO PAYMENT
+// ======================================
+
+const subscriptionContinue =
+    document.getElementById("subscriptionContinue");
+
+if (subscriptionContinue) {
+
+    subscriptionContinue.addEventListener("click", () => {
+
+        if (!selectedCourse || !selectedPlan) return;
+
+        openPaymentSection();
+
+    });
+
+}
+
+
+// ======================================
+// SUBMIT PAYMENT REFERENCE
+// ======================================
+
+const paymentForm = document.getElementById("paymentForm");
+
+if (paymentForm) {
+
+    paymentForm.addEventListener("submit", async event => {
+
+        event.preventDefault();
+
+        const paymentMessage =
+            document.getElementById("paymentMessage");
+
+        const submitButton =
+            document.getElementById("paymentSubmit");
+
+        if (!selectedCourse || !selectedPlan) {
+            showMessage(
+                paymentMessage,
+                "Please select a course and plan first."
+            );
+            return;
+        }
+
+        const provider =
+            document.getElementById("paymentProvider").value;
+
+        const reference =
+            document.getElementById("transactionReference")
+                .value
+                .trim();
+
+        if (!provider) {
+            showMessage(
+                paymentMessage,
+                "Please select the network you used."
+            );
+            return;
+        }
+
+        if (!/^[A-Za-z0-9\-_]{4,64}$/.test(reference)) {
+            showMessage(
+                paymentMessage,
+                "Transaction reference must be 4–64 letters, numbers, dashes or underscores."
+            );
+            return;
+        }
+
+        try {
+
+            submitButton.disabled = true;
+            submitButton.textContent = "Submitting...";
+
+            showMessage(
+                paymentMessage,
+                "Submitting your payment details..."
+            );
+
+            const { data, error } =
+                await supabase.functions.invoke(
+                    "student-submit-payment",
+                    {
+                        body: {
+                            course_id: selectedCourse.id,
+                            plan_id: selectedPlan.id,
+                            payment_provider: provider,
+                            transaction_reference: reference
+                        }
+                    }
+                );
+
+            if (error) {
+                throw new Error(
+                    data?.error ||
+                    error.message ||
+                    "Payment submission failed."
+                );
+            }
+
+            if (!data || !data.success) {
+                throw new Error(
+                    data?.error ||
+                    "Payment submission failed."
+                );
+            }
+
+            showMessage(
+                paymentMessage,
+                data.message ||
+                "Payment submitted. Awaiting administrator verification.",
+                "success"
+            );
+
+            paymentForm.reset();
+
+            const {
+                data: sessionData
+            } = await supabase.auth.getSession();
+
+            if (sessionData?.session) {
+                await loadMyCourses(
+                    sessionData.session.user.id
+                );
+            }
+
+        } catch (error) {
+
+            showMessage(
+                paymentMessage,
+                error.message ||
+                "Could not submit payment. Please try again."
+            );
+
+        } finally {
+
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent =
+                    "Submit Payment for Verification";
+            }
+
+        }
+
+    });
+
+}
 
 
 // ======================================
