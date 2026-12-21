@@ -1,9 +1,12 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101114">
+
+  <meta name="description" content="Access your Pumeka Education courses, study notes, past papers and learning resources.">
 
   <title>Student Dashboard | Pumeka Education</title>
 
@@ -24,6 +27,7 @@
 
   <main class="dashboard-container">
 
+    <!-- WELCOME -->
     <section class="welcome-card">
       <p class="auth-label">STUDENT DASHBOARD</p>
 
@@ -42,6 +46,7 @@
 
     <!-- MY COURSES -->
     <section class="dashboard-section">
+
       <div class="section-heading">
         <h2>My Courses</h2>
         <p>Your active and pending subscriptions appear here.</p>
@@ -50,10 +55,12 @@
       <div id="myCourses" class="subscription-list">
         <p>Loading your courses...</p>
       </div>
+
     </section>
 
     <!-- COURSE CATALOGUE -->
     <section class="dashboard-section">
+
       <div class="section-heading">
         <h2>Explore Medical Courses</h2>
         <p>Select a course to view its subscription plans.</p>
@@ -62,10 +69,12 @@
       <div id="courseCatalogue" class="dashboard-grid">
         <p>Loading available courses...</p>
       </div>
+
     </section>
 
     <!-- SUBSCRIPTION SELECTION -->
     <section class="dashboard-section" id="subscriptionSection" hidden>
+
       <div class="section-heading">
         <h2>Choose Your Subscription</h2>
         <p id="selectedCourseName">Selected course</p>
@@ -89,6 +98,7 @@
       </div>
 
       <div class="subscription-summary">
+
         <p>Selected course: <strong id="summaryCourse">None</strong></p>
         <p>Selected plan: <strong id="summaryPlan">None</strong></p>
         <p>Total price: <strong id="summaryPrice">UGX 0</strong></p>
@@ -101,20 +111,23 @@
           After you send the Mobile Money payment, enter the transaction
           reference below for administrator verification.
         </p>
+
       </div>
 
-      <!-- PAYMENT INSTRUCTIONS + REFERENCE FORM -->
+      <!-- PAYMENT SECTION -->
       <div id="paymentSection" class="payment-section" hidden>
 
         <div class="section-heading">
           <h2>Mobile Money Payment</h2>
+
           <p>
-            Send <strong id="paymentAmount">UGX 0</strong> to one of the accounts below,
-            then submit the transaction reference.
+            Send <strong id="paymentAmount">UGX 0</strong> to one of the
+            accounts below, then submit the transaction reference.
           </p>
         </div>
 
         <div class="payment-accounts">
+
           <div class="payment-account">
             <h3>MTN Mobile Money</h3>
             <p>Number: <strong>0770401801</strong></p>
@@ -126,11 +139,16 @@
             <p>Number: <strong>0740132226</strong></p>
             <p>Name: <strong>Mawejje Kato</strong></p>
           </div>
+
         </div>
 
         <form id="paymentForm" class="payment-form">
+
           <div class="form-group">
-            <label for="paymentProvider">Select the network you used:</label>
+            <label for="paymentProvider">
+              Select the network you used:
+            </label>
+
             <select id="paymentProvider" required>
               <option value="">-- Choose network --</option>
               <option value="MTN_MOMO">MTN Mobile Money</option>
@@ -139,7 +157,10 @@
           </div>
 
           <div class="form-group">
-            <label for="transactionReference">Transaction Reference / ID:</label>
+            <label for="transactionReference">
+              Transaction Reference / ID:
+            </label>
+
             <input
               type="text"
               id="transactionReference"
@@ -149,7 +170,10 @@
               autocomplete="off"
               placeholder="e.g. 1234567890"
             >
-            <small>Use the transaction ID from your Mobile Money confirmation message.</small>
+
+            <small>
+              Use the transaction ID from your Mobile Money confirmation message.
+            </small>
           </div>
 
           <button type="submit" id="paymentSubmit" class="auth-button">
@@ -157,42 +181,81 @@
           </button>
 
           <p id="paymentMessage" class="auth-message"></p>
+
         </form>
 
       </div>
+
     </section>
 
-    <!-- LEARNING RESOURCES -->
-    <section class="dashboard-section">
+    <!-- LEARNING LIBRARY -->
+    <section class="dashboard-section learning-library" id="learningLibrary">
+
       <div class="section-heading">
+
+        <p class="auth-label">YOUR STUDY CENTRE</p>
+
         <h2>Learning Resources</h2>
-        <p>Your learning tools and resources.</p>
-      </div>
 
-      <div class="dashboard-grid">
-
-        <article class="dashboard-card">
-          <div class="dashboard-icon">01</div>
-          <h3>Study Notes</h3>
-          <p>Read organised notes for your course units.</p>
-          <span class="coming-soon">Coming Soon</span>
-        </article>
-
-        <article class="dashboard-card">
-          <div class="dashboard-icon">02</div>
-          <h3>Past Papers</h3>
-          <p>Practise with examination questions.</p>
-          <span class="coming-soon">Coming Soon</span>
-        </article>
-
-        <article class="dashboard-card">
-          <div class="dashboard-icon">03</div>
-          <h3>Quizzes & Tests</h3>
-          <p>Test your knowledge and track your progress.</p>
-          <span class="coming-soon">Coming Soon</span>
-        </article>
+        <p>
+          Access study notes, past papers, revision materials,
+          practical guides and other resources for your subscribed courses.
+        </p>
 
       </div>
+
+      <!-- COURSE AND RESOURCE FILTERS -->
+      <div class="library-toolbar">
+
+        <select id="libraryCourse">
+          <option value="">Select your course</option>
+        </select>
+
+        <select id="libraryResourceType">
+          <option value="">All resource types</option>
+          <option value="notes">Study Notes</option>
+          <option value="past_paper">Past Papers</option>
+          <option value="revision">Revision Materials</option>
+          <option value="practical_guide">Practical Guides</option>
+          <option value="reference">References</option>
+          <option value="quiz">Quizzes</option>
+          <option value="other">Other Resources</option>
+        </select>
+
+        <input
+          type="search"
+          id="librarySearch"
+          placeholder="Search resources, units or topics..."
+          autocomplete="off"
+        >
+
+        <select id="libraryYear">
+          <option value="">All academic years</option>
+        </select>
+
+        <select id="librarySemester">
+          <option value="">All semesters</option>
+        </select>
+
+        <select id="libraryUnit">
+          <option value="">All units</option>
+        </select>
+
+      </div>
+
+      <!-- RESOURCE RESULTS -->
+      <div
+        id="libraryResourceList"
+        class="library-resource-list"
+        aria-live="polite"
+      >
+
+        <div class="library-empty">
+          Select a course to explore its learning resources.
+        </div>
+
+      </div>
+
     </section>
 
     <a href="/education/medical/" class="back-link">
