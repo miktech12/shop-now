@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+  <title>Lesson | Pumeka Education</title>
+
+  <link rel="stylesheet" href="education-auth.css">
+  <link rel="stylesheet" href="course-page.css">
+</head>
+<body class="lesson-body">
+
+  <!-- Reading progress bar -->
+  <div class="reading-progress-track" aria-hidden="true">
+    <div id="readingProgressBar" class="reading-progress-bar"></div>
+  </div>
+
+  <header class="dashboard-header lesson-topbar">
+    <a href="/education/" class="auth-logo">
+      PUMEKA<span> EDUCATION</span>
+    </a>
+
+    <div class="lesson-header-actions">
+      <a href="/education/dashboard.html" class="lesson-back-link">← Dashboard</a>
+      <button id="logoutButton" type="button" class="logout-button">Log out</button>
+    </div>
+  </header>
+
+  <main class="lesson-shell" id="lessonShell">
+
+    <!-- LOADING STATE -->
+    <section id="loadingState" class="lesson-state-card">
+      <div class="lesson-spinner"></div>
+      <h2>Loading lesson...</h2>
+      <p>Preparing your study material.</p>
+    </section>
+
+    <!-- LOCKED / NOT AVAILABLE STATE -->
+    <section id="lockedState" class="lesson-state-card lesson-locked-card" hidden>
+      <span class="lesson-lock-badge">SUBSCRIPTION REQUIRED</span>
+      <h1 id="lockedTitle">This lesson is locked</h1>
+      <p id="lockedMessage">
+        You need an active subscription for this course to read this lesson.
+      </p>
+      <div class="lesson-state-actions">
+        <a href="/education/dashboard.html" class="lesson-btn lesson-btn-primary">
+          View Subscription Plans →
+        </a>
+        <a href="/education/dashboard.html" class="lesson-btn">
+          Back to Dashboard
+        </a>
+      </div>
+    </section>
+
+    <!-- ERROR STATE -->
+    <section id="errorState" class="lesson-state-card lesson-error-card" hidden>
+      <h1>Unable to load lesson</h1>
+      <p id="errorMessage">Something went wrong. Please try again.</p>
+      <div class="lesson-state-actions">
+        <a href="/education/dashboard.html" class="lesson-btn">
+          Back to Dashboard
+        </a>
+      </div>
+    </section>
+
+    <!-- MAIN READER LAYOUT -->
+    <div id="lessonReaderLayout" class="lesson-reader-layout" hidden>
+
+      <!-- MAIN ARTICLE -->
+      <div class="lesson-main-column">
+
+        <!-- Reader toolbar -->
+        <div class="reader-toolbar">
+          <div class="reader-toolbar-left">
+            <span id="lessonCourseLabel" class="reader-course-badge">COURSE</span>
+            <span id="lessonReadTime" class="reader-meta-pill">-- min read</span>
+          </div>
+
+          <div class="reader-toolbar-right">
+            <button
+              type="button"
+              id="toggleMobileNavBtn"
+              class="toolbar-icon-btn mobile-only-btn"
+              title="Lessons & Contents"
+              aria-label="Lessons and Contents"
+            >
+              ☰
+            </button>
+
+            <div class="font-size-group" role="group" aria-label="Text size">
+              <button type="button" id="fontDecreaseBtn" class="toolbar-icon-btn" title="Smaller text">A-</button>
+              <button type="button" id="fontIncreaseBtn" class="toolbar-icon-btn" title="Larger text">A+</button>
+            </div>
+
+            <button type="button" id="printLessonBtn" class="toolbar-icon-btn" title="Print or Save as PDF">
+              Print
+            </button>
+          </div>
+        </div>
+
+        <article class="lesson-article-card" id="lessonArticle">
+
+          <div class="lesson-article-head">
+            <div id="lessonMeta" class="lesson-meta"></div>
+
+            <h1 id="lessonTitle" class="lesson-main-title"></h1>
+            <p id="lessonSubtitle" class="lesson-subtitle"></p>
+          </div>
+
+          <!-- Auto-generated Table of Contents for mobile/desktop -->
+          <details id="inlineTocDetails" class="inline-toc" hidden>
+            <summary>On this page — Table of Contents</summary>
+            <ol id="inlineTocList" class="toc-list"></ol>
+          </details>
+
+          <div id="lessonContent" class="lesson-content"></div>
+
+          <!-- Bottom prev/next & return -->
+          <div class="lesson-bottom-nav">
+            <div class="lesson-prev-next">
+              <a id="prevLessonLink" class="lesson-nav-card" hidden>
+                <span>← Previous lesson</span>
+                <strong id="prevLessonTitle"></strong>
+              </a>
+              <a id="nextLessonLink" class="lesson-nav-card lesson-nav-card-right" hidden>
+                <span>Next lesson →</span>
+                <strong id="nextLessonTitle"></strong>
+              </a>
+            </div>
+
+            <div class="lesson-bottom-actions">
+              <a href="/education/dashboard.html" class="lesson-btn">
+                ← Back to Dashboard
+              </a>
+              <a href="/education/dashboard.html#learning-library" class="lesson-btn lesson-btn-primary">
+                Learning Library
+              </a>
+            </div>
+          </div>
+
+        </article>
+      </div>
+
+      <!-- SIDEBAR (Lesson list + TOC) -->
+      <aside id="lessonSidebar" class="lesson-sidebar" aria-label="Course navigation">
+
+        <div class="sidebar-card">
+          <h3 class="sidebar-heading">Course Lessons</h3>
+          <div id="lessonList" class="sidebar-lesson-list"></div>
+        </div>
+
+        <div class="sidebar-card" id="sidebarTocCard" hidden>
+          <h3 class="sidebar-heading">On This Page</h3>
+          <ol id="sidebarTocList" class="toc-list"></ol>
+        </div>
+
+      </aside>
+
+    </div>
+
+  </main>
+
+  <footer class="dashboard-footer">
+    © 2026 PUMEKA EDUCATION
+  </footer>
+
+  <script type="module" src="course-page.js"></script>
+</body>
+</html>
