@@ -1,0 +1,31 @@
+name: Deploy Admin Upload Resource
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/admin-upload-resource/**"
+      - ".github/workflows/deploy-admin-upload-resource.yml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy admin-upload-resource
+        run: |
+          supabase functions deploy admin-upload-resource \
+            --project-ref lvcpgeicrulwciiydtia \
+            --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
