@@ -736,3 +736,179 @@ input {
   color: #888888;
   font-size: 0.8rem;
 }
+
+
+
+
+
+/* =========================================
+   PUMEKA EDUCATION - LEARNING LIBRARY
+   ========================================= */
+
+.learning-library {
+  margin-top: 25px;
+}
+
+.library-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.library-toolbar select,
+.library-toolbar input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px;
+  background: var(--auth-card);
+  color: var(--auth-white);
+  border: 1px solid var(--auth-border);
+  border-radius: 8px;
+  outline: none;
+  font-size: 13px;
+}
+
+.library-toolbar select:focus,
+.library-toolbar input:focus {
+  border-color: var(--auth-yellow);
+}
+
+.library-toolbar option {
+  background: var(--auth-card);
+  color: white;
+}
+
+.library-resource-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.library-resource {
+  padding: 20px;
+  background: var(--auth-card);
+  border: 1px solid var(--auth-border);
+  border-radius: 12px;
+  transition: 0.2s ease;
+}
+
+.library-resource:hover {
+  border-color: var(--auth-yellow);
+  transform: translateY(-2px);
+}
+
+.library-resource h3 {
+  margin: 12px 0 8px;
+  color: var(--auth-white);
+  font-size: 16px;
+}
+
+.library-resource p {
+  color: var(--auth-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.library-resource-type {
+  display: inline-block;
+  padding: 6px 9px;
+  background: rgba(223, 255, 0, 0.08);
+  color: var(--auth-yellow);
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.library-resource-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--auth-muted);
+  font-size: 11px;
+}
+
+.library-resource-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.library-resource-actions button,
+.library-resource-actions a {
+  flex: 1;
+  padding: 11px 10px;
+  border: 1px solid var(--auth-yellow);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--auth-yellow);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.library-resource-actions .primary {
+  background: var(--auth-yellow);
+  color: var(--auth-dark);
+}
+
+.library-resource-actions button:hover,
+.library-resource-actions a:hover {
+  opacity: 0.85;
+}
+
+.library-empty,
+.library-loading,
+.library-message {
+  padding: 25px 18px;
+  background: var(--auth-card);
+  border: 1px solid var(--auth-border);
+  border-radius: 10px;
+  color: var(--auth-muted);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.7;
+  grid-column: 1 / -1;
+}
+
+.library-subscription-prompt {
+  padding: 22px;
+  background: var(--auth-card);
+  border: 1px solid var(--auth-yellow);
+  border-radius: 12px;
+}
+
+.library-subscription-prompt h3 {
+  color: var(--auth-yellow);
+}
+
+.library-subscription-prompt p {
+  color: var(--auth-muted);
+  line-height: 1.7;
+  font-size: 13px;
+}
+
+.library-subscription-prompt a {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 12px 17px;
+  background: var(--auth-yellow);
+  color: var(--auth-dark);
+  border-radius: 7px;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+@media (max-width: 650px) {
+  .library-toolbar,
+  .library-resource-list {
+    grid-template-columns: 1fr;
+  }
+
+  .library-resource {
+    padding: 18px;
+  }
+}
