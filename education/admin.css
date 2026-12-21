@@ -243,3 +243,80 @@ td {
     padding: 15px;
   }
 }
+
+
+/* ===============================
+   LEARNING RESOURCES UPLOAD
+   =============================== */
+
+.resource-upload-form {
+  background: #191b20;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.resource-upload-form .form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+}
+
+@media (min-width: 640px) {
+  .resource-upload-form .form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.resource-upload-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: #bbbbbb;
+}
+
+.resource-upload-form .full-width {
+  width: 100%;
+}
+
+.resource-upload-form input[type="text"],
+.resource-upload-form select,
+.resource-upload-form textarea {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #101114;
+  color: #ffffff;
+  font-size: 0.95rem;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.resource-upload-form input[type="file"] {
+  color: #cccccc;
+  font-size: 0.9rem;
+}
+
+.resource-upload-form input:focus,
+.resource-upload-form select:focus,
+.resource-upload-form textarea:focus {
+  outline: none;
+  border-color: #dfff00;
+}
+
+.resource-upload-form .checkbox-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  color: #cccccc;
+}
+
+.resource-table-wrapper {
+  margin-top: 1rem;
+}
