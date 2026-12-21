@@ -68,12 +68,15 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (adminError || !admin) {
+      console.error("ADMIN VERIFICATION ERROR:", adminError);
+
       return respond({
         error: "Administrator access denied.",
       }, 403);
     }
 
     let body: { payment_id?: unknown; action?: unknown };
+
     try {
       body = await req.json();
     } catch {
@@ -85,7 +88,9 @@ Deno.serve(async (req) => {
 
     if (
       typeof paymentId !== "string" ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(paymentId)
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        paymentId,
+      )
     ) {
       return respond({ error: "Invalid payment ID." }, 400);
     }
@@ -94,14 +99,23 @@ Deno.serve(async (req) => {
       return respond({ error: "Invalid payment action." }, 400);
     }
 
-    // Pre-flight checks so the frontend receives clean HTTP status codes.
+    // Retrieve payment.
     const { data: payment, error: paymentError } = await adminClient
       .from("payment_transactions")
       .select("*")
       .eq("id", paymentId)
       .maybeSingle();
 
-    if (paymentError || !payment) {
+    if (paymentError) {
+      console.error("PAYMENT LOOKUP ERROR:", paymentError);
+
+      return respond({
+        error: "Unable to retrieve payment record.",
+        diagnostic: paymentError.message,
+      }, 500);
+    }
+
+    if (!payment) {
       return respond({ error: "Payment record not found." }, 404);
     }
 
@@ -111,13 +125,24 @@ Deno.serve(async (req) => {
       }, 409);
     }
 
-    const { data: subscription, error: subscriptionError } = await adminClient
-      .from("student_subscriptions")
-      .select("*")
-      .eq("id", payment.subscription_id)
-      .maybeSingle();
+    // Retrieve subscription.
+    const { data: subscription, error: subscriptionError } =
+      await adminClient
+        .from("student_subscriptions")
+        .select("*")
+        .eq("id", payment.subscription_id)
+        .maybeSingle();
 
-    if (subscriptionError || !subscription) {
+    if (subscriptionError) {
+      console.error("SUBSCRIPTION LOOKUP ERROR:", subscriptionError);
+
+      return respond({
+        error: "Unable to retrieve subscription.",
+        diagnostic: subscriptionError.message,
+      }, 500);
+    }
+
+    if (!subscription) {
       return respond({ error: "Subscription not found." }, 404);
     }
 
@@ -133,6 +158,7 @@ Deno.serve(async (req) => {
       }, 409);
     }
 
+    // Verify subscription plan before approval.
     if (action === "approve") {
       const { data: plan, error: planError } = await adminClient
         .from("subscription_plans")
@@ -140,8 +166,30 @@ Deno.serve(async (req) => {
         .eq("id", subscription.plan_id)
         .maybeSingle();
 
-      if (planError || !plan) {
-        return respond({ error: "Subscription plan not found." }, 404);
+      if (planError) {
+        console.error("SUBSCRIPTION PLAN LOOKUP ERROR:", {
+          message: planError.message,
+          code: planError.code,
+          details: planError.details,
+          hint: planError.hint,
+          plan_id: subscription.plan_id,
+        });
+
+        return respond({
+          error: "Unable to verify subscription plan.",
+          diagnostic: planError.message,
+        }, 500);
+      }
+
+      if (!plan) {
+        console.error("SUBSCRIPTION PLAN NOT FOUND:", {
+          plan_id: subscription.plan_id,
+          subscription_id: subscription.id,
+        });
+
+        return respond({
+          error: "Subscription plan not found.",
+        }, 404);
       }
 
       if (
@@ -153,7 +201,10 @@ Deno.serve(async (req) => {
         }, 400);
       }
 
-      if (!Number.isInteger(plan.duration_days) || plan.duration_days <= 0) {
+      if (
+        !Number.isInteger(plan.duration_days) ||
+        plan.duration_days <= 0
+      ) {
         return respond({
           error: "Invalid subscription duration.",
         }, 400);
@@ -170,11 +221,19 @@ Deno.serve(async (req) => {
     );
 
     if (rpcError) {
-      console.error("admin_process_payment RPC error:", rpcError);
+      console.error("ADMIN PROCESS PAYMENT RPC ERROR:", {
+        message: rpcError.message,
+        code: rpcError.code,
+        details: rpcError.details,
+        hint: rpcError.hint,
+      });
+
       const msg = rpcError.message || "Payment processing failed.";
 
       if (msg.includes("not found")) {
-        return respond({ error: "Record not found. Refresh and try again." }, 404);
+        return respond({
+          error: "Record not found. Refresh and try again.",
+        }, 404);
       }
 
       if (
@@ -194,7 +253,10 @@ Deno.serve(async (req) => {
         return respond({ error: msg }, 400);
       }
 
-      return respond({ error: "Payment processing failed." }, 500);
+      return respond({
+        error: "Payment processing failed.",
+        diagnostic: msg,
+      }, 500);
     }
 
     if (action === "reject") {
@@ -206,7 +268,9 @@ Deno.serve(async (req) => {
     }
 
     const expiresAt =
-      rpcResult && typeof rpcResult === "object" && "ends_at" in rpcResult
+      rpcResult &&
+      typeof rpcResult === "object" &&
+      "ends_at" in rpcResult
         ? (rpcResult as { ends_at: string }).ends_at
         : null;
 
