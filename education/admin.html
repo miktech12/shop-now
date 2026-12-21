@@ -1,155 +1,290 @@
-<!DOCTYPE html><html lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101114">  <title>Admin Dashboard | Pumeka Education</title>  <link rel="stylesheet" href="admin.css">
-</head><body>  <header class="admin-header">
+  <meta name="theme-color" content="#101114">
+  <title>Admin Dashboard | Pumeka Education</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <header class="admin-header">
     <a href="/education/" class="brand">
       PUMEKA <span>EDUCATION</span>
-    </a><div class="header-actions">
-  <span class="admin-label">ADMINISTRATOR</span>
-  <button id="logoutButton">Logout</button>
-</div>
+    </a>
 
-  </header>  <main class="admin-container"><section class="welcome-section">
-  <div>
-    <p class="eyebrow">ADMINISTRATION</p>
-    <h1>Dashboard Overview</h1>
-    <p>Manage students, payments and subscriptions.</p>
-  </div>
-
-  <button id="refreshButton" class="refresh-button">
-    Refresh Data
-  </button>
-</section>
-
-<div id="adminMessage" class="admin-message">
-  Checking administrator access...
-</div>
-
-<!-- DASHBOARD STATISTICS -->
-<section class="stats-grid">
-
-  <article class="stat-card">
-    <span>Total Students</span>
-    <h2 id="totalStudents">--</h2>
-    <p>Registered accounts</p>
-  </article>
-
-  <article class="stat-card">
-    <span>Total Subscriptions</span>
-    <h2 id="totalSubscriptions">--</h2>
-    <p>All subscription records</p>
-  </article>
-
-  <article class="stat-card">
-    <span>Active Subscriptions</span>
-    <h2 id="activeSubscriptions">--</h2>
-    <p>Currently active</p>
-  </article>
-
-  <article class="stat-card">
-    <span>Pending Payments</span>
-    <h2 id="pendingPayments">--</h2>
-    <p>Awaiting verification</p>
-  </article>
-
-</section>
-
-<!-- STUDENTS -->
-<section class="dashboard-section">
-
-  <div class="section-heading">
-    <div>
-      <h2>Recent Students</h2>
-      <p>Recently registered students.</p>
+    <div class="header-actions">
+      <span class="admin-label">ADMINISTRATOR</span>
+      <button id="logoutButton">Logout</button>
     </div>
-  </div>
+  </header>
 
-  <div class="table-wrapper">
-    <table>
-      <thead>
-        <tr>
-          <th>Student Name</th>
-          <th>Phone Number</th>
-          <th>Registration Date</th>
-        </tr>
-      </thead>
+  <main class="admin-container">
 
-      <tbody id="studentsTable">
-        <tr>
-          <td colspan="3">Loading students...</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+    <section class="welcome-section">
+      <div>
+        <p class="eyebrow">ADMINISTRATION</p>
+        <h1>Dashboard Overview</h1>
+        <p>Manage students, payments, subscriptions and learning resources.</p>
+      </div>
 
-</section>
+      <button id="refreshButton" class="refresh-button">
+        Refresh Data
+      </button>
+    </section>
 
-<!-- PAYMENTS -->
-<section class="dashboard-section">
-
-  <div class="section-heading">
-    <div>
-      <h2>Recent Payments</h2>
-      <p>Review and verify submitted payment transactions.</p>
+    <div id="adminMessage" class="admin-message">
+      Checking administrator access...
     </div>
-  </div>
 
-  <div class="table-wrapper">
-    <table>
-      <thead>
-        <tr>
-          <th>Amount</th>
-          <th>Provider</th>
-          <th>Transaction Reference</th>
-          <th>Status</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
+    <!-- DASHBOARD STATISTICS -->
+    <section class="stats-grid">
 
-      <tbody id="paymentsTable">
-        <tr>
-          <td colspan="5">Loading payments...</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+      <article class="stat-card">
+        <span>Total Students</span>
+        <h2 id="totalStudents">--</h2>
+        <p>Registered accounts</p>
+      </article>
 
-</section>
+      <article class="stat-card">
+        <span>Total Subscriptions</span>
+        <h2 id="totalSubscriptions">--</h2>
+        <p>All subscription records</p>
+      </article>
 
-<!-- SUBSCRIPTIONS -->
-<section class="dashboard-section">
+      <article class="stat-card">
+        <span>Active Subscriptions</span>
+        <h2 id="activeSubscriptions">--</h2>
+        <p>Currently active</p>
+      </article>
 
-  <div class="section-heading">
-    <div>
-      <h2>Subscriptions</h2>
-      <p>Monitor student subscriptions.</p>
-    </div>
-  </div>
+      <article class="stat-card">
+        <span>Pending Payments</span>
+        <h2 id="pendingPayments">--</h2>
+        <p>Awaiting verification</p>
+      </article>
 
-  <div class="table-wrapper">
-    <table>
-      <thead>
-        <tr>
-          <th>Student ID</th>
-          <th>Course ID</th>
-          <th>Plan ID</th>
-          <th>Status</th>
-        </tr>
-      </thead>
+    </section>
 
-      <tbody id="subscriptionsTable">
-        <tr>
-          <td colspan="4">Loading subscriptions...</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+    <!-- STUDENTS -->
+    <section class="dashboard-section">
 
-</section>
+      <div class="section-heading">
+        <div>
+          <h2>Recent Students</h2>
+          <p>Recently registered students.</p>
+        </div>
+      </div>
 
-  </main>  <footer class="admin-footer">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Student Name</th>
+              <th>Phone Number</th>
+              <th>Registration Date</th>
+            </tr>
+          </thead>
+
+          <tbody id="studentsTable">
+            <tr>
+              <td colspan="3">Loading students...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- PAYMENTS -->
+    <section class="dashboard-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Recent Payments</h2>
+          <p>Review and verify submitted payment transactions.</p>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Amount</th>
+              <th>Provider</th>
+              <th>Transaction Reference</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody id="paymentsTable">
+            <tr>
+              <td colspan="5">Loading payments...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- SUBSCRIPTIONS -->
+    <section class="dashboard-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Subscriptions</h2>
+          <p>Monitor student subscriptions.</p>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Course ID</th>
+              <th>Plan ID</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+
+          <tbody id="subscriptionsTable">
+            <tr>
+              <td colspan="4">Loading subscriptions...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- LEARNING RESOURCES -->
+    <section class="dashboard-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Learning Resources</h2>
+          <p>Upload and manage course learning materials.</p>
+        </div>
+      </div>
+
+      <form id="uploadResourceForm" class="resource-upload-form">
+
+        <div class="form-grid">
+
+          <label>
+            Course
+            <select id="resourceCourse" required>
+              <option value="">Loading courses...</option>
+            </select>
+          </label>
+
+          <label>
+            Resource Type
+            <select id="resourceType" required>
+              <option value="notes">Notes</option>
+              <option value="past_paper">Past Paper</option>
+              <option value="revision">Revision</option>
+              <option value="quiz">Quiz</option>
+              <option value="practical_guide">Practical Guide</option>
+              <option value="reference">Reference</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+
+          <label>
+            Title
+            <input
+              type="text"
+              id="resourceTitle"
+              required
+              minlength="2"
+              maxlength="200"
+              placeholder="e.g. Cardiovascular System Notes"
+            >
+          </label>
+
+          <label>
+            Academic Year (optional)
+            <input type="text" id="resourceYear" placeholder="e.g. Year 1">
+          </label>
+
+          <label>
+            Semester (optional)
+            <input type="text" id="resourceSemester" placeholder="e.g. Semester 1">
+          </label>
+
+          <label>
+            Unit (optional)
+            <input type="text" id="resourceUnit" placeholder="e.g. Anatomy">
+          </label>
+
+          <label>
+            Topic (optional)
+            <input type="text" id="resourceTopic" placeholder="e.g. Heart Structure">
+          </label>
+
+          <label>
+            File
+            <input
+              type="file"
+              id="resourceFile"
+              required
+              accept=".pdf,.doc,.docx,.txt,.zip,image/jpeg,image/png,image/webp"
+            >
+          </label>
+
+        </div>
+
+        <label class="full-width">
+          Description (optional)
+          <textarea id="resourceDescription" rows="2"></textarea>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="resourcePublished" checked>
+          Publish immediately (visible to students with an active subscription)
+        </label>
+
+        <button type="submit" id="uploadResourceButton" class="refresh-button">
+          Upload Resource
+        </button>
+
+        <p id="resourceMessage" class="admin-message"></p>
+
+      </form>
+
+      <div class="table-wrapper resource-table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Course</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Uploaded</th>
+            </tr>
+          </thead>
+
+          <tbody id="resourcesTable">
+            <tr>
+              <td colspan="5">Loading resources...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="admin-footer">
     Pumeka Education Administration · 2026
-  </footer>  <script type="module" src="admin.js"></script></body>
+  </footer>
+
+  <script type="module" src="admin.js"></script>
+
+</body>
 </html>
