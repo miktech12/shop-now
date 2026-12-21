@@ -1,4 +1,3 @@
-
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 const SUPABASE_URL = "https://lvcpgeicrulwciiydtia.supabase.co";
@@ -6,9 +5,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_EPvtUTQN6dOtIWUj9fIzkQ_XbYDRo51";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-
 // ======================================
-// HELPER FUNCTIONS
+// HELPERS
 // ======================================
 
 function normalizePhone(phone) {
@@ -27,7 +25,6 @@ function normalizePhone(phone) {
     return mobile;
 }
 
-
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
@@ -38,22 +35,37 @@ function escapeHTML(value) {
     })[character]);
 }
 
-
 function formatUGX(amount) {
     return "UGX " + Number(amount).toLocaleString("en-UG");
 }
 
+function showMessage(element, message, type = "error") {
+    if (!element) return;
 
-function showMessage(messageElement, text, type = "error") {
-    if (!messageElement) return;
-
-    messageElement.textContent = text;
-    messageElement.className = "auth-message " + type;
+    element.textContent = message;
+    element.className = "auth-message " + type;
 }
 
+function isSubscriptionCurrentlyActive(subscription) {
+    if (subscription.status !== "active") return false;
+
+    const now = Date.now();
+
+    if (
+        subscription.starts_at &&
+        new Date(subscription.starts_at).getTime() > now
+    ) return false;
+
+    if (
+        subscription.ends_at &&
+        new Date(subscription.ends_at).getTime() <= now
+    ) return false;
+
+    return true;
+}
 
 // ======================================
-// STUDENT REGISTRATION
+// REGISTRATION
 // ======================================
 
 const registerForm = document.getElementById("registerForm");
@@ -62,7 +74,10 @@ if (registerForm) {
     registerForm.addEventListener("submit", async event => {
         event.preventDefault();
 
-        const button = registerForm.querySelector("button[type='submit']");
+        const button = registerForm.querySelector(
+            "button[type='submit']"
+        );
+
         const message = document.getElementById("authMessage");
 
         const fullName = document.getElementById("fullName").value.trim();
@@ -77,7 +92,9 @@ if (registerForm) {
             }
 
             if (password.length < 8) {
-                throw new Error("Password must contain at least 8 characters.");
+                throw new Error(
+                    "Password must contain at least 8 characters."
+                );
             }
 
             button.disabled = true;
@@ -88,7 +105,11 @@ if (registerForm) {
             const { data, error } = await supabase.functions.invoke(
                 "register-student",
                 {
-                    body: { full_name: fullName, phone, password }
+                    body: {
+                        full_name: fullName,
+                        phone,
+                        password
+                    }
                 }
             );
 
@@ -96,8 +117,10 @@ if (registerForm) {
                 throw new Error(error.message || "Registration failed.");
             }
 
-            if (!data || !data.success) {
-                throw new Error(data?.error || "Could not create your account.");
+            if (!data?.success) {
+                throw new Error(
+                    data?.error || "Could not create your account."
+                );
             }
 
             showMessage(
@@ -113,7 +136,7 @@ if (registerForm) {
             }, 1800);
 
         } catch (error) {
-            showMessage(message, error.message || "Registration failed.");
+            showMessage(message, error.message);
 
         } finally {
             if (button) {
@@ -124,9 +147,8 @@ if (registerForm) {
     });
 }
 
-
 // ======================================
-// STUDENT LOGIN
+// LOGIN
 // ======================================
 
 const loginForm = document.getElementById("loginForm");
@@ -135,7 +157,10 @@ if (loginForm) {
     loginForm.addEventListener("submit", async event => {
         event.preventDefault();
 
-        const button = loginForm.querySelector("button[type='submit']");
+        const button = loginForm.querySelector(
+            "button[type='submit']"
+        );
+
         const message = document.getElementById("authMessage");
 
         const phoneInput = document.getElementById("phone").value;
@@ -156,7 +181,10 @@ if (loginForm) {
             const { data, error } = await supabase.functions.invoke(
                 "login-student",
                 {
-                    body: { phone, password }
+                    body: {
+                        phone,
+                        password
+                    }
                 }
             );
 
@@ -168,18 +196,18 @@ if (loginForm) {
             }
 
             if (
-                !data ||
-                !data.success ||
+                !data?.success ||
                 !data.session?.access_token ||
                 !data.session?.refresh_token
             ) {
                 throw new Error(data?.error || "Invalid login response.");
             }
 
-            const { error: sessionError } = await supabase.auth.setSession({
-                access_token: data.session.access_token,
-                refresh_token: data.session.refresh_token
-            });
+            const { error: sessionError } =
+                await supabase.auth.setSession({
+                    access_token: data.session.access_token,
+                    refresh_token: data.session.refresh_token
+                });
 
             if (sessionError) {
                 throw new Error(
@@ -187,7 +215,11 @@ if (loginForm) {
                 );
             }
 
-            showMessage(message, "Login successful. Redirecting...", "success");
+            showMessage(
+                message,
+                "Login successful. Redirecting...",
+                "success"
+            );
 
             window.location.replace("/education/dashboard.html");
 
@@ -202,9 +234,8 @@ if (loginForm) {
     });
 }
 
-
 // ======================================
-// STUDENT DASHBOARD
+// DASHBOARD
 // ======================================
 
 async function loadDashboard() {
@@ -237,7 +268,8 @@ async function loadDashboard() {
         } else {
             dashboardName.textContent = profile.full_name;
 
-            const phoneElement = document.getElementById("studentPhone");
+            const phoneElement =
+                document.getElementById("studentPhone");
 
             if (phoneElement) {
                 phoneElement.textContent = profile.phone;
@@ -252,7 +284,6 @@ async function loadDashboard() {
         console.error("Dashboard error:", error);
     }
 }
-
 
 // ======================================
 // MY COURSES
@@ -280,11 +311,11 @@ async function loadMyCourses(studentId) {
         container.innerHTML =
             "<p>Could not load your subscriptions. Please refresh.</p>";
 
-        console.error("Subscription loading error:", error);
+        console.error(error);
         return;
     }
 
-    if (!data || data.length === 0) {
+    if (!data?.length) {
         container.innerHTML = `
             <div class="subscription-item">
                 <h3>No subscribed courses yet</h3>
@@ -303,18 +334,20 @@ async function loadMyCourses(studentId) {
 
         let status = subscription.status || "pending";
 
-        const now = Date.now();
+        if (
+            status === "active" &&
+            subscription.ends_at &&
+            new Date(subscription.ends_at).getTime() <= Date.now()
+        ) {
+            status = "expired";
+        }
 
         if (
             status === "active" &&
-            (
-                (subscription.starts_at &&
-                    new Date(subscription.starts_at).getTime() > now) ||
-                (subscription.ends_at &&
-                    new Date(subscription.ends_at).getTime() <= now)
-            )
+            subscription.starts_at &&
+            new Date(subscription.starts_at).getTime() > Date.now()
         ) {
-            status = "expired";
+            status = "pending";
         }
 
         const expiry = subscription.ends_at
@@ -335,19 +368,18 @@ async function loadMyCourses(studentId) {
                 <span class="subscription-status">
                     ${
                         status === "active"
-                            ? "Subscription active"
-                            : status === "pending"
-                                ? "Awaiting payment verification"
-                                : status === "expired"
-                                    ? "Subscription expired or not yet started"
-                                    : "Access not yet activated"
+                        ? "Subscription active"
+                        : status === "pending"
+                            ? "Awaiting payment verification or start date"
+                            : status === "expired"
+                                ? "Subscription expired"
+                                : "Access not yet activated"
                     }
                 </span>
             </article>
         `;
     }).join("");
 }
-
 
 // ======================================
 // COURSE CATALOGUE
@@ -360,7 +392,8 @@ let selectedCourse = null;
 let selectedPlan = null;
 
 async function loadCourseCatalogue() {
-    const catalogue = document.getElementById("courseCatalogue");
+    const catalogue =
+        document.getElementById("courseCatalogue");
 
     if (!catalogue) return;
 
@@ -401,13 +434,15 @@ async function loadCourseCatalogue() {
     availableCourses = courses || [];
     availablePlans = plans || [];
 
-    if (availableCourses.length === 0) {
-        catalogue.innerHTML = "<p>No courses are currently available.</p>";
+    if (!availableCourses.length) {
+        catalogue.innerHTML =
+            "<p>No courses are currently available.</p>";
         return;
     }
 
     catalogue.innerHTML = availableCourses.map((course, index) => `
         <article class="dashboard-card">
+
             <div class="dashboard-icon">
                 ${String(index + 1).padStart(2, "0")}
             </div>
@@ -428,6 +463,7 @@ async function loadCourseCatalogue() {
             >
                 View Subscription
             </button>
+
         </article>
     `).join("");
 
@@ -444,7 +480,6 @@ async function loadCourseCatalogue() {
     renderPlans();
 }
 
-
 // ======================================
 // SELECT COURSE
 // ======================================
@@ -453,20 +488,28 @@ function selectCourse(course) {
     selectedCourse = course;
     selectedPlan = null;
 
-    const section = document.getElementById("subscriptionSection");
+    const section =
+        document.getElementById("subscriptionSection");
 
     if (!section) return;
 
     section.hidden = false;
 
-    document.getElementById("selectedCourseName").textContent =
-        course.course_name;
+    document.getElementById(
+        "selectedCourseName"
+    ).textContent = course.course_name;
 
-    document.getElementById("summaryCourse").textContent =
-        course.course_name;
+    document.getElementById(
+        "summaryCourse"
+    ).textContent = course.course_name;
 
-    document.getElementById("summaryPlan").textContent = "None";
-    document.getElementById("summaryPrice").textContent = "UGX 0";
+    document.getElementById(
+        "summaryPlan"
+    ).textContent = "None";
+
+    document.getElementById(
+        "summaryPrice"
+    ).textContent = "UGX 0";
 
     updatePlanButtons();
 
@@ -476,9 +519,8 @@ function selectCourse(course) {
     });
 }
 
-
 // ======================================
-// DISPLAY AVAILABLE PLANS
+// DISPLAY PLANS
 // ======================================
 
 function renderPlans() {
@@ -510,6 +552,9 @@ function renderPlans() {
     });
 }
 
+// ======================================
+// PLAN AND PAYMENT DISPLAY
+// ======================================
 
 function updatePlanButtons() {
     document.querySelectorAll(".plan-option").forEach(button => {
@@ -520,70 +565,64 @@ function updatePlanButtons() {
     updateContinueButton();
 }
 
-
 function updateContinueButton() {
-    const continueButton =
+    const button =
         document.getElementById("subscriptionContinue");
 
-    if (!continueButton) return;
+    if (!button) return;
 
     if (selectedCourse && selectedPlan) {
-        continueButton.disabled = false;
-        continueButton.textContent = "Continue to Payment";
+        button.disabled = false;
+        button.textContent = "Continue to Payment";
     } else {
-        continueButton.disabled = true;
-        continueButton.textContent = "Select a plan to continue";
+        button.disabled = true;
+        button.textContent = "Select a plan to continue";
     }
 }
-
 
 function hidePaymentSection() {
-    const paymentSection =
+    const section =
         document.getElementById("paymentSection");
 
-    if (paymentSection) paymentSection.hidden = true;
+    if (section) section.hidden = true;
 
-    const paymentForm = document.getElementById("paymentForm");
+    const form = document.getElementById("paymentForm");
 
-    if (paymentForm) paymentForm.reset();
+    if (form) form.reset();
 
-    const paymentMessage =
-        document.getElementById("paymentMessage");
+    const message = document.getElementById("paymentMessage");
 
-    if (paymentMessage) {
-        paymentMessage.textContent = "";
-        paymentMessage.className = "auth-message";
+    if (message) {
+        message.textContent = "";
+        message.className = "auth-message";
     }
 }
-
 
 function openPaymentSection() {
     if (!selectedCourse || !selectedPlan) return;
 
-    const paymentSection =
+    const section =
         document.getElementById("paymentSection");
 
-    if (!paymentSection) return;
+    if (!section) return;
 
-    const paymentAmount =
+    const amount =
         document.getElementById("paymentAmount");
 
-    if (paymentAmount) {
-        paymentAmount.textContent =
-            formatUGX(selectedPlan.price_ugx);
+    if (amount) {
+        amount.textContent = formatUGX(selectedPlan.price_ugx);
     }
 
-    paymentSection.hidden = false;
+    section.hidden = false;
 
-    paymentSection.scrollIntoView({
+    section.scrollIntoView({
         behavior: "smooth",
         block: "start"
     });
 }
 
-
 // ======================================
-// SELECT SUBSCRIPTION PLAN
+// PLAN SELECTION
 // ======================================
 
 document.querySelectorAll(".plan-option").forEach(button => {
@@ -606,19 +645,21 @@ document.querySelectorAll(".plan-option").forEach(button => {
 
         button.classList.add("selected");
 
-        document.getElementById("summaryCourse").textContent =
-            selectedCourse.course_name;
+        document.getElementById(
+            "summaryCourse"
+        ).textContent = selectedCourse.course_name;
 
-        document.getElementById("summaryPlan").textContent =
-            plan.plan_name;
+        document.getElementById(
+            "summaryPlan"
+        ).textContent = plan.plan_name;
 
-        document.getElementById("summaryPrice").textContent =
-            formatUGX(plan.price_ugx);
+        document.getElementById(
+            "summaryPrice"
+        ).textContent = formatUGX(plan.price_ugx);
 
         updateContinueButton();
     });
 });
-
 
 // ======================================
 // CONTINUE TO PAYMENT
@@ -634,9 +675,8 @@ if (subscriptionContinue) {
     });
 }
 
-
 // ======================================
-// SUBMIT PAYMENT REFERENCE
+// PAYMENT SUBMISSION
 // ======================================
 
 const paymentForm = document.getElementById("paymentForm");
@@ -712,7 +752,7 @@ if (paymentForm) {
                 );
             }
 
-            if (!data || !data.success) {
+            if (!data?.success) {
                 throw new Error(
                     data?.error || "Payment submission failed."
                 );
@@ -732,12 +772,13 @@ if (paymentForm) {
 
             if (sessionData?.session) {
                 await loadMyCourses(sessionData.session.user.id);
+                await loadLibraryCourses(sessionData.session.user.id);
             }
 
         } catch (error) {
             showMessage(
                 paymentMessage,
-                error.message || "Could not submit payment. Please try again."
+                error.message || "Could not submit payment."
             );
 
         } finally {
@@ -750,48 +791,49 @@ if (paymentForm) {
     });
 }
 
-
 // ======================================
 // LEARNING LIBRARY
 // ======================================
 
+let librarySubscriptions = [];
 let libraryResources = [];
-let libraryCourses = [];
+let selectedLibraryCourse = null;
 
-const libraryElements = {
-    course: document.getElementById("libraryCourse"),
-    type: document.getElementById("libraryResourceType"),
-    search: document.getElementById("librarySearch"),
-    year: document.getElementById("libraryYear"),
-    semester: document.getElementById("librarySemester"),
-    unit: document.getElementById("libraryUnit"),
-    list: document.getElementById("libraryResourceList")
-};
+const libraryCourse =
+    document.getElementById("libraryCourse");
 
+const libraryResourceType =
+    document.getElementById("libraryResourceType");
 
-function libraryMessage(message, className = "library-empty") {
-    if (!libraryElements.list) return;
+const librarySearch =
+    document.getElementById("librarySearch");
 
-    libraryElements.list.innerHTML = `
-        <div class="${className}">
-            ${escapeHTML(message)}
-        </div>
-    `;
-}
+const libraryYear =
+    document.getElementById("libraryYear");
 
+const librarySemester =
+    document.getElementById("librarySemester");
 
-// Load courses the student is currently entitled to access.
+const libraryUnit =
+    document.getElementById("libraryUnit");
+
+const libraryResourceList =
+    document.getElementById("libraryResourceList");
+
+// ======================================
+// LOAD ACTIVE SUBSCRIBED COURSES
+// ======================================
+
 async function loadLibraryCourses(studentId) {
-    const courseSelect = libraryElements.course;
+    if (!libraryCourse || !libraryResourceList) return;
 
-    if (!courseSelect || !libraryElements.list) return;
-
-    courseSelect.innerHTML =
-        '<option value="">Loading your courses...</option>';
+    libraryResourceList.innerHTML =
+        `<p class="library-loading">Loading your learning library...</p>`;
 
     const { data, error } = await supabase
         .from("student_subscriptions")
         .select(`
+            id,
             course_id,
             status,
             starts_at,
@@ -802,116 +844,101 @@ async function loadLibraryCourses(studentId) {
         .eq("status", "active");
 
     if (error) {
+        libraryResourceList.innerHTML =
+            `<p class="library-message">Could not load your subscribed courses.</p>`;
+
         console.error("Library subscription error:", error);
-
-        courseSelect.innerHTML =
-            '<option value="">Could not load courses</option>';
-
-        libraryMessage(
-            "We could not check your course subscriptions. Please refresh.",
-            "library-message"
-        );
-
         return;
     }
 
-    const now = Date.now();
-
-    const validSubscriptions = (data || []).filter(subscription => {
-        const start = subscription.starts_at
-            ? new Date(subscription.starts_at).getTime()
-            : null;
-
-        const end = subscription.ends_at
-            ? new Date(subscription.ends_at).getTime()
-            : null;
-
-        return (
-            (!start || start <= now) &&
-            (!end || end > now) &&
-            subscription.medical_courses
-        );
-    });
-
-    // Remove duplicate course entries.
-    const uniqueCourses = new Map();
-
-    validSubscriptions.forEach(subscription => {
-        uniqueCourses.set(
-            subscription.course_id,
-            subscription.medical_courses
-        );
-    });
-
-    libraryCourses = Array.from(uniqueCourses.entries()).map(
-        ([id, course]) => ({
-            id,
-            course_name: course.course_name
-        })
+    librarySubscriptions = (data || []).filter(
+        isSubscriptionCurrentlyActive
     );
 
-    if (libraryCourses.length === 0) {
-        courseSelect.innerHTML =
-            '<option value="">No active subscriptions</option>';
+    const courseMap = new Map();
 
-        libraryMessage(
-            "You do not currently have an active course subscription. Subscribe to a course to access its learning resources.",
-            "library-subscription-prompt"
-        );
+    librarySubscriptions.forEach(subscription => {
+        const course = subscription.medical_courses;
+
+        if (course?.id) {
+            courseMap.set(course.id, course);
+        }
+    });
+
+    const courses = Array.from(courseMap.values());
+
+    if (!courses.length) {
+        libraryCourse.innerHTML =
+            `<option value="">No active subscriptions</option>`;
+
+        libraryResourceList.innerHTML = `
+            <div class="library-empty">
+                <h3>Your learning library is waiting</h3>
+                <p>
+                    Subscribe to a medical course to access its
+                    notes, past papers and revision materials.
+                </p>
+            </div>
+        `;
 
         return;
     }
 
-    courseSelect.innerHTML = `
+    libraryCourse.innerHTML = `
         <option value="">Select your course</option>
-        ${libraryCourses.map(course => `
+        ${courses.map(course => `
             <option value="${escapeHTML(course.id)}">
                 ${escapeHTML(course.course_name)}
             </option>
         `).join("")}
     `;
 
-    // Automatically select the first entitled course.
-    courseSelect.value = libraryCourses[0].id;
-
-    await loadLibraryResources(libraryCourses[0].id);
+    if (courses.length === 1) {
+        libraryCourse.value = courses[0].id;
+        await loadLibraryResources(courses[0].id);
+    } else {
+        libraryResourceList.innerHTML =
+            `<p class="library-empty">Select a course to view its learning materials.</p>`;
+    }
 }
 
+// ======================================
+// RESET LIBRARY FILTERS
+// ======================================
 
-// Load published resources for one subscribed course.
+function resetLibraryFilters() {
+    if (libraryResourceType) libraryResourceType.value = "";
+    if (librarySearch) librarySearch.value = "";
+    if (libraryYear) libraryYear.value = "";
+    if (librarySemester) librarySemester.value = "";
+    if (libraryUnit) libraryUnit.value = "";
+}
+
+// ======================================
+// LOAD COURSE RESOURCES
+// ======================================
+
 async function loadLibraryResources(courseId) {
-    if (!courseId) {
-        libraryResources = [];
-        libraryMessage("Select a course to explore its learning resources.");
-        return;
-    }
+    if (!courseId || !libraryResourceList) return;
 
-    const allowedCourse = libraryCourses.find(
-        course => course.id === courseId
-    );
+    selectedLibraryCourse = courseId;
+    libraryResources = [];
 
-    if (!allowedCourse) {
-        libraryMessage(
-            "You do not have access to this course. Please subscribe first.",
-            "library-subscription-prompt"
-        );
-        return;
-    }
-
-    libraryMessage("Loading learning resources...", "library-loading");
+    libraryResourceList.innerHTML =
+        `<p class="library-loading">Loading learning materials...</p>`;
 
     const { data, error } = await supabase
         .from("learning_resources")
         .select(`
             id,
             course_id,
+            title,
+            description,
+            resource_type,
             academic_year,
             semester,
             unit,
             topic,
-            resource_type,
-            title,
-            description,
             storage_path,
             file_size_bytes,
             mime_type,
@@ -922,15 +949,13 @@ async function loadLibraryResources(courseId) {
         .order("created_at", { ascending: false });
 
     if (error) {
+        libraryResourceList.innerHTML = `
+            <p class="library-message">
+                Could not load learning materials. Please try again.
+            </p>
+        `;
+
         console.error("Learning resources error:", error);
-
-        libraryResources = [];
-
-        libraryMessage(
-            "We could not load these resources. Check your subscription or try again.",
-            "library-message"
-        );
-
         return;
     }
 
@@ -940,85 +965,148 @@ async function loadLibraryResources(courseId) {
     renderLibraryResources();
 }
 
-
 // ======================================
-// LIBRARY FILTERS
+// POPULATE FILTERS
 // ======================================
 
-function setFilterOptions(element, values, defaultLabel) {
-    if (!element) return;
+function populateLibraryFilters() {
+    if (libraryYear) {
+        const years = [
+            ...new Set(
+                libraryResources
+                    .map(resource => resource.academic_year)
+                    .filter(Boolean)
+            )
+        ].sort();
 
-    const previousValue = element.value;
+        libraryYear.innerHTML = `
+            <option value="">All academic years</option>
+            ${years.map(year => `
+                <option value="${escapeHTML(year)}">
+                    ${escapeHTML(year)}
+                </option>
+            `).join("")}
+        `;
+    }
 
-    const uniqueValues = [...new Set(
-        values
-            .filter(value => value !== null && value !== undefined && value !== "")
-            .map(value => String(value))
-    )].sort((a, b) =>
-        a.localeCompare(b, undefined, { numeric: true })
-    );
+    if (librarySemester) {
+        const semesters = [
+            ...new Set(
+                libraryResources
+                    .map(resource => resource.semester)
+                    .filter(Boolean)
+            )
+        ].sort();
 
-    element.innerHTML = `
-        <option value="">${escapeHTML(defaultLabel)}</option>
-        ${uniqueValues.map(value => `
-            <option value="${escapeHTML(value)}">
-                ${escapeHTML(value)}
-            </option>
-        `).join("")}
-    `;
+        librarySemester.innerHTML = `
+            <option value="">All semesters</option>
+            ${semesters.map(semester => `
+                <option value="${escapeHTML(semester)}">
+                    ${escapeHTML(semester)}
+                </option>
+            `).join("")}
+        `;
+    }
 
-    if (uniqueValues.includes(previousValue)) {
-        element.value = previousValue;
+    if (libraryUnit) {
+        const units = [
+            ...new Set(
+                libraryResources
+                    .map(resource => resource.unit)
+                    .filter(Boolean)
+            )
+        ].sort();
+
+        libraryUnit.innerHTML = `
+            <option value="">All units</option>
+            ${units.map(unit => `
+                <option value="${escapeHTML(unit)}">
+                    ${escapeHTML(unit)}
+                </option>
+            `).join("")}
+        `;
     }
 }
 
+// ======================================
+// FILTER RESOURCES
+// ======================================
 
-function populateLibraryFilters() {
-    setFilterOptions(
-        libraryElements.year,
-        libraryResources.map(resource => resource.academic_year),
-        "All academic years"
-    );
+function getFilteredLibraryResources() {
+    let filtered = [...libraryResources];
 
-    setFilterOptions(
-        libraryElements.semester,
-        libraryResources.map(resource => resource.semester),
-        "All semesters"
-    );
+    const type = libraryResourceType?.value || "";
+    const search = librarySearch?.value?.trim().toLowerCase() || "";
+    const year = libraryYear?.value || "";
+    const semester = librarySemester?.value || "";
+    const unit = libraryUnit?.value || "";
 
-    setFilterOptions(
-        libraryElements.unit,
-        libraryResources.map(resource => resource.unit),
-        "All units"
-    );
+    if (type) {
+        filtered = filtered.filter(
+            resource => resource.resource_type === type
+        );
+    }
+
+    if (year) {
+        filtered = filtered.filter(
+            resource => String(resource.academic_year) === year
+        );
+    }
+
+    if (semester) {
+        filtered = filtered.filter(
+            resource => String(resource.semester) === semester
+        );
+    }
+
+    if (unit) {
+        filtered = filtered.filter(
+            resource => resource.unit === unit
+        );
+    }
+
+    if (search) {
+        filtered = filtered.filter(resource => {
+            const text = [
+                resource.title,
+                resource.description,
+                resource.topic,
+                resource.unit,
+                resource.academic_year,
+                resource.semester
+            ].join(" ").toLowerCase();
+
+            return text.includes(search);
+        });
+    }
+
+    return filtered;
 }
 
-
 // ======================================
-// DISPLAY RESOURCE TYPE
+// RESOURCE LABELS
 // ======================================
 
-function resourceTypeName(type) {
-    const names = {
-        notes: "Study Notes",
+function getResourceTypeLabel(type) {
+    const labels = {
+        notes: "Notes",
         past_paper: "Past Paper",
         revision: "Revision",
-        quiz: "Quiz",
         practical_guide: "Practical Guide",
         reference: "Reference",
+        quiz: "Quiz",
         other: "Other"
     };
 
-    return names[type] || "Learning Resource";
+    return labels[type] || "Learning Material";
 }
-
 
 function formatFileSize(bytes) {
     const size = Number(bytes);
 
-    if (!Number.isFinite(size) || size <= 0) return "";
+    if (!size || size <= 0) return "";
 
-    if (size < 1024) return `${size} B`;
+    if (size < 1024) return `${size} bytes`;
 
     if (size < 1024 * 1024) {
         return `${(size / 1024).toFixed(1)} KB`;
@@ -1027,244 +1115,202 @@ function formatFileSize(bytes) {
     return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-
 // ======================================
-// RENDER LEARNING RESOURCES
+// RENDER LIBRARY
 // ======================================
 
 function renderLibraryResources() {
-    const list = libraryElements.list;
+    if (!libraryResourceList) return;
 
-    if (!list) return;
+    const resources = getFilteredLibraryResources();
 
-    const selectedType = libraryElements.type?.value || "";
-    const selectedYear = libraryElements.year?.value || "";
-    const selectedSemester = libraryElements.semester?.value || "";
-    const selectedUnit = libraryElements.unit?.value || "";
-    const searchTerm = (
-        libraryElements.search?.value || ""
-    ).trim().toLowerCase();
-
-    const filtered = libraryResources.filter(resource => {
-        const matchesType =
-            !selectedType || resource.resource_type === selectedType;
-
-        const matchesYear =
-            !selectedYear ||
-            String(resource.academic_year ?? "") === selectedYear;
-
-        const matchesSemester =
-            !selectedSemester ||
-            String(resource.semester ?? "") === selectedSemester;
-
-        const matchesUnit =
-            !selectedUnit ||
-            String(resource.unit ?? "") === selectedUnit;
-
-        const searchableText = [
-            resource.title,
-            resource.description,
-            resource.topic,
-            resource.unit,
-            resource.academic_year,
-            resource.semester,
-            resource.resource_type
-        ].join(" ").toLowerCase();
-
-        const matchesSearch =
-            !searchTerm || searchableText.includes(searchTerm);
-
-        return (
-            matchesType &&
-            matchesYear &&
-            matchesSemester &&
-            matchesUnit &&
-            matchesSearch
-        );
-    });
-
-    if (filtered.length === 0) {
-        libraryMessage(
-            "No resources match your selection. Try changing your filters or search."
-        );
+    if (!resources.length) {
+        libraryResourceList.innerHTML = `
+            <div class="library-empty">
+                <h3>No materials found</h3>
+                <p>
+                    There are no resources matching your selection.
+                    Try changing your filters or search.
+                </p>
+            </div>
+        `;
         return;
     }
 
-    list.innerHTML = filtered.map(resource => {
-        const fileSize = formatFileSize(resource.file_size_bytes);
+    libraryResourceList.innerHTML = resources.map(resource => {
+        const typeLabel =
+            getResourceTypeLabel(resource.resource_type);
 
         const metadata = [
-            resource.academic_year
-                ? `Year ${resource.academic_year}`
-                : "",
-            resource.semester
-                ? `Semester ${resource.semester}`
-                : "",
-            resource.unit || "",
-            resource.topic || ""
+            resource.academic_year,
+            resource.semester,
+            resource.unit,
+            resource.topic
         ].filter(Boolean);
+
+        const fileSize =
+            formatFileSize(resource.file_size_bytes);
 
         return `
             <article class="library-resource">
 
-                <span class="library-resource-type">
-                    ${escapeHTML(resourceTypeName(resource.resource_type))}
-                </span>
-
-                <h3>${escapeHTML(resource.title)}</h3>
-
-                <p>
-                    ${escapeHTML(
-                        resource.description || "Learning resource"
-                    )}
-                </p>
-
-                ${metadata.length ? `
-                    <div class="library-resource-meta">
-                        ${metadata.map(item => `
-                            <span>${escapeHTML(item)}</span>
-                        `).join("")}
-                    </div>
-                ` : ""}
-
-                ${fileSize ? `
-                    <div class="library-resource-meta">
-                        <span>${escapeHTML(fileSize)}</span>
-                    </div>
-                ` : ""}
-
-                <div class="library-resource-actions">
-
-                    <button
-                        type="button"
-                        class="primary"
-                        data-resource-view="${escapeHTML(resource.id)}"
-                    >
-                        Open
-                    </button>
-
-                    <button
-                        type="button"
-                        data-resource-download="${escapeHTML(resource.id)}"
-                    >
-                        Download
-                    </button>
-
+                <div class="library-resource-type">
+                    ${escapeHTML(typeLabel)}
                 </div>
 
+                <div class="library-resource-content">
+
+                    <h3>${escapeHTML(resource.title)}</h3>
+
+                    ${resource.description
+                        ? `<p>${escapeHTML(resource.description)}</p>`
+                        : ""
+                    }
+
+                    ${metadata.length
+                        ? `
+                            <div class="library-resource-meta">
+                                ${metadata.map(item => `
+                                    <span>${escapeHTML(item)}</span>
+                                `).join("")}
+                            </div>
+                        `
+                        : ""
+                    }
+
+                    ${fileSize
+                        ? `<small>${escapeHTML(fileSize)}</small>`
+                        : ""
+                    }
+
+                    <div class="library-resource-actions">
+
+                        <button
+                            type="button"
+                            class="library-open-button"
+                            data-resource-id="${escapeHTML(resource.id)}"
+                            data-resource-action="open"
+                        >
+                            Open Resource
+                        </button>
+
+                        <button
+                            type="button"
+                            class="library-download-button"
+                            data-resource-id="${escapeHTML(resource.id)}"
+                            data-resource-action="download"
+                        >
+                            Download
+                        </button>
+
+                    </div>
+
+                </div>
             </article>
         `;
     }).join("");
 
-    list.querySelectorAll("[data-resource-view]").forEach(button => {
-        button.addEventListener("click", () => {
-            openLibraryResource(
-                button.dataset.resourceView,
-                false,
-                button
-            );
+    libraryResourceList
+        .querySelectorAll("[data-resource-action]")
+        .forEach(button => {
+            button.addEventListener("click", () => {
+                handleResourceAction(button);
+            });
         });
-    });
-
-    list.querySelectorAll("[data-resource-download]").forEach(button => {
-        button.addEventListener("click", () => {
-            openLibraryResource(
-                button.dataset.resourceDownload,
-                true,
-                button
-            );
-        });
-    });
 }
 
-
 // ======================================
-// SECURE FILE OPENING AND DOWNLOADING
+// SECURE RESOURCE ACCESS
 // ======================================
 
-async function openLibraryResource(resourceId, download, button) {
+async function handleResourceAction(button) {
+    const resourceId = button.dataset.resourceId;
+    const action = button.dataset.resourceAction;
+
     const resource = libraryResources.find(
         item => item.id === resourceId
     );
 
-    if (!resource || !resource.storage_path) {
+    if (!resource?.storage_path) {
         alert("This resource is currently unavailable.");
         return;
     }
 
-    const courseIsAllowed = libraryCourses.some(
-        course => course.id === resource.course_id
-    );
+    let newWindow = null;
 
-    if (!courseIsAllowed) {
-        alert("You need an active subscription to access this resource.");
-        return;
+    if (action === "open") {
+        newWindow = window.open("about:blank", "_blank");
+
+        if (!newWindow) {
+            alert("Please allow pop-ups to open learning materials.");
+            return;
+        }
+
+        newWindow.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Opening resource...</title>
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+            </head>
+            <body style="font-family:Arial;padding:30px;text-align:center;">
+                <p>Opening your learning material...</p>
+            </body>
+            </html>
+        `);
+
+        newWindow.document.close();
     }
 
     const originalText = button.textContent;
 
-    // Open a blank tab immediately for the Open action.
-    // This helps avoid browser pop-up blocking while the signed URL loads.
-    let newWindow = null;
-
-    if (!download) {
-        newWindow = window.open("about:blank", "_blank");
-
-        if (newWindow) {
-            newWindow.document.write(
-                "<p style='font-family:Arial;padding:25px'>Opening your learning resource...</p>"
-            );
-        }
-    }
-
     button.disabled = true;
-    button.textContent = download ? "Preparing..." : "Opening...";
+    button.textContent =
+        action === "download"
+            ? "Preparing download..."
+            : "Opening...";
 
     try {
-        // Short-lived link. Storage RLS must authorise access.
-        const { data, error } = await supabase
-            .storage
+        const { data, error } = await supabase.storage
             .from("learning-materials")
             .createSignedUrl(
                 resource.storage_path,
                 300,
-                download ? { download: true } : { download: false }
+                action === "download"
+                    ? { download: true }
+                    : {}
             );
 
         if (error || !data?.signedUrl) {
             throw new Error(
-                error?.message || "Could not create a secure file link."
+                error?.message || "Could not create a secure resource link."
             );
         }
 
-        if (download) {
+        if (action === "open") {
+            newWindow.location.href = data.signedUrl;
+        } else {
             const link = document.createElement("a");
 
             link.href = data.signedUrl;
-            link.download = "";
+            link.target = "_blank";
             link.rel = "noopener noreferrer";
 
             document.body.appendChild(link);
             link.click();
             link.remove();
-
-        } else if (newWindow && !newWindow.closed) {
-            newWindow.location.href = data.signedUrl;
-
-        } else {
-            // Fallback if the browser blocks a new tab.
-            window.location.href = data.signedUrl;
         }
 
     } catch (error) {
+        console.error("Resource access error:", error);
+
         if (newWindow && !newWindow.closed) {
             newWindow.close();
         }
 
-        console.error("Resource access error:", error);
-
         alert(
-            "Could not open this resource. Your subscription may have expired, or the file may be unavailable. Please try again."
+            error.message ||
+            "Could not open this resource. Please try again."
         );
 
     } finally {
@@ -1273,50 +1319,60 @@ async function openLibraryResource(resourceId, download, button) {
     }
 }
 
-
 // ======================================
-// LIBRARY FILTER EVENT LISTENERS
+// LIBRARY COURSE SELECTION
 // ======================================
 
-if (libraryElements.course) {
-    libraryElements.course.addEventListener("change", async () => {
-        const courseId = libraryElements.course.value;
+if (libraryCourse) {
+    libraryCourse.addEventListener("change", async () => {
+        const courseId = libraryCourse.value;
 
-        libraryResources = [];
+        resetLibraryFilters();
 
-        if (libraryElements.type) libraryElements.type.value = "";
-        if (libraryElements.search) libraryElements.search.value = "";
+        if (!courseId) {
+            selectedLibraryCourse = null;
+            libraryResources = [];
+
+            if (libraryResourceList) {
+                libraryResourceList.innerHTML =
+                    `<p class="library-empty">Select a course to view its materials.</p>`;
+            }
+
+            return;
+        }
 
         await loadLibraryResources(courseId);
     });
 }
 
+// ======================================
+// LIBRARY FILTER EVENTS
+// ======================================
 
 [
-    libraryElements.type,
-    libraryElements.year,
-    libraryElements.semester,
-    libraryElements.unit
-].forEach(element => {
-    if (element) {
-        element.addEventListener("change", renderLibraryResources);
+    libraryResourceType,
+    libraryYear,
+    librarySemester,
+    libraryUnit
+].forEach(control => {
+    if (control) {
+        control.addEventListener("change", renderLibraryResources);
     }
 });
 
-
-if (libraryElements.search) {
-    libraryElements.search.addEventListener(
+if (librarySearch) {
+    librarySearch.addEventListener(
         "input",
         renderLibraryResources
     );
 }
 
-
 // ======================================
-// STUDENT LOGOUT
+// LOGOUT
 // ======================================
 
-const logoutButton = document.getElementById("logoutButton");
+const logoutButton =
+    document.getElementById("logoutButton");
 
 if (logoutButton) {
     logoutButton.addEventListener("click", async () => {
@@ -1328,7 +1384,6 @@ if (logoutButton) {
         window.location.replace("/education/login.html");
     });
 }
-
 
 // ======================================
 // START DASHBOARD
