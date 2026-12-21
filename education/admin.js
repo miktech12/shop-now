@@ -3,9 +3,12 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://lvcpgeicrulwciiydtia.supabase.co";
 
 const SUPABASE_ANON_KEY =
-"sb_publishable_EPvtUTQN6dOtIWUj9fIzkQ_XbYDRo51";
+  "sb_publishable_EPvtUTQN6dOtIWUj9fIzkQ_XbYDRo51";
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
 
 // Dashboard elements
 const message = document.getElementById("adminMessage");
@@ -14,222 +17,266 @@ const logoutButton = document.getElementById("logoutButton");
 
 // Prevent HTML injection
 function escapeHTML(value) {
-return String(value ?? "").replace(/[&<>"']/g, character => ({
-"&": "&",
-"<": "<",
-">": ">",
-'"': """,
-"'": "'"
-})[character]);
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
 }
 
 // Format Ugandan currency
 function formatUGX(amount) {
-return "UGX " + Number(amount || 0).toLocaleString("en-UG");
+  return "UGX " + Number(amount || 0).toLocaleString("en-UG");
 }
 
 // Format dates
 function formatDate(date) {
-if (!date) return "--";
+  if (!date) return "--";
 
-const parsedDate = new Date(date);
+  const parsedDate = new Date(date);
 
-if (Number.isNaN(parsedDate.getTime())) {
-return "--";
-}
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "--";
+  }
 
-return parsedDate.toLocaleDateString("en-UG", {
-day: "numeric",
-month: "short",
-year: "numeric"
-});
+  return parsedDate.toLocaleDateString("en-UG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  });
 }
 
 // Update dashboard message
 function showMessage(text, type = "") {
-if (!message) return;
+  if (!message) return;
 
-message.textContent = text;
-message.className = "admin-message " + type;
+  message.textContent = text;
+  message.className = "admin-message " + type;
 }
 
 // Read detailed server errors
 async function getServerError(error) {
-let serverMessage = "";
-let serverDetails = "";
+  let serverMessage = "";
+  let serverDetails = "";
 
-try {
-if (error?.context instanceof Response) {
-const result = await error.context.clone().json();
+  try {
+    if (error?.context instanceof Response) {
+      const response = error.context.clone();
 
-  serverMessage = result.error || "";
+      const result = await response.json();
 
-  if (result.details) {
-    serverDetails =
-      typeof result.details === "string"
-        ? result.details
-        : JSON.stringify(result.details);
+      serverMessage = result.error || "";
+
+      if (result.details) {
+        serverDetails =
+          typeof result.details === "string"
+            ? result.details
+            : JSON.stringify(result.details);
+      }
+    }
+  } catch (readError) {
+    console.error("Error reading server response:", readError);
   }
-}
 
-} catch (readError) {
-console.error("Error reading server response:", readError);
-}
+  console.error("Server error:", {
+    message: error?.message,
+    serverMessage,
+    serverDetails
+  });
 
-console.error("Server error:", {
-message: error?.message,
-serverMessage,
-serverDetails
-});
+  if (serverDetails) {
+    return serverMessage + " | Database details: " + serverDetails;
+  }
 
-if (serverDetails) {
-return serverMessage + " | Database details: " + serverDetails;
-}
-
-return serverMessage || error?.message ||
-"Could not access administrator dashboard.";
+  return serverMessage || error?.message ||
+    "Could not access administrator dashboard.";
 }
 
 // Load administrator dashboard
 async function loadAdminDashboard() {
-if (!refreshButton) {
-console.error("Refresh button not found.");
-return;
-}
-
-try {
-refreshButton.disabled = true;
-refreshButton.textContent = "Loading...";
-
-showMessage("Verifying administrator access...");
-
-const {
-  data: sessionData,
-  error: sessionError
-} = await supabase.auth.getSession();
-
-if (sessionError || !sessionData.session) {
-  window.location.href = "/education/login.html";
-  return;
-}
-
-const { data, error } = await supabase.functions.invoke(
-  "admin-dashboard",
-  {
-    method: "POST"
+  if (!refreshButton) {
+    console.error("Refresh button not found.");
+    return;
   }
-);
 
-if (error) {
-  throw new Error(await getServerError(error));
-}
+  try {
+    refreshButton.disabled = true;
+    refreshButton.textContent = "Loading...";
 
-if (!data || !data.success) {
-  throw new Error(
-    data?.error || "Administrator access denied."
-  );
-}
+    showMessage("Verifying administrator access...");
 
-const students = data.students || [];
-const subscriptions = data.subscriptions || [];
-const payments = data.payments || [];
+    // Check login session
+    const {
+      data: sessionData,
+      error: sessionError
+    } = await supabase.auth.getSession();
 
-// Update statistics
-document.getElementById("totalStudents").textContent =
-  students.length;
+    if (sessionError || !sessionData.session) {
+      window.location.href = "/education/login.html";
+      return;
+    }
 
-document.getElementById("totalSubscriptions").textContent =
-  subscriptions.length;
+    // Call secure administrator Edge Function
+    const {
+      data,
+      error
+    } = await supabase.functions.invoke(
+      "admin-dashboard",
+      {
+        method: "POST"
+      }
+    );
 
-document.getElementById("activeSubscriptions").textContent =
-  subscriptions.filter(item => item.status === "active").length;
+    // Handle server errors
+    if (error) {
+      const serverError = await getServerError(error);
+      throw new Error(serverError);
+    }
 
-document.getElementById("pendingPayments").textContent =
-  payments.filter(item => item.status === "pending").length;
+    // Handle unsuccessful responses
+    if (!data || !data.success) {
+      const details = data?.details
+        ? JSON.stringify(data.details)
+        : "";
 
-// Students table
-const studentsTable = document.getElementById("studentsTable");
+      throw new Error(
+        (data?.error || "Administrator access denied.") +
+        (details ? " | Details: " + details : "")
+      );
+    }
 
-if (studentsTable) {
-  studentsTable.innerHTML = students.length
-    ? students.slice(0, 10).map(student => `
-        <tr>
-          <td>${escapeHTML(student.full_name)}</td>
-          <td>${escapeHTML(student.phone)}</td>
-          <td>${formatDate(student.created_at)}</td>
-        </tr>
-      `).join("")
-    : `<tr><td colspan="3">No students registered yet.</td></tr>`;
-}
+    // Retrieve dashboard records
+    const students = data.students || [];
+    const subscriptions = data.subscriptions || [];
+    const payments = data.payments || [];
 
-// Payments table
-const paymentsTable = document.getElementById("paymentsTable");
+    // Update statistics
+    document.getElementById("totalStudents").textContent =
+      students.length;
 
-if (paymentsTable) {
-  paymentsTable.innerHTML = payments.length
-    ? payments.slice(0, 10).map(payment => `
-        <tr>
-          <td>${formatUGX(payment.amount_ugx)}</td>
-          <td>${escapeHTML(payment.payment_provider)}</td>
-          <td>${escapeHTML(payment.transaction_reference || "Not provided")}</td>
-          <td>${escapeHTML(payment.status)}</td>
-        </tr>
-      `).join("")
-    : `<tr><td colspan="4">No payment records yet.</td></tr>`;
-}
+    document.getElementById("totalSubscriptions").textContent =
+      subscriptions.length;
 
-// Subscriptions table
-const subscriptionsTable =
-  document.getElementById("subscriptionsTable");
+    document.getElementById("activeSubscriptions").textContent =
+      subscriptions.filter(
+        item => item.status === "active"
+      ).length;
 
-if (subscriptionsTable) {
-  subscriptionsTable.innerHTML = subscriptions.length
-    ? subscriptions.slice(0, 10).map(subscription => `
-        <tr>
-          <td>${escapeHTML(subscription.student_id)}</td>
-          <td>${escapeHTML(subscription.course_id)}</td>
-          <td>${escapeHTML(subscription.plan_id)}</td>
-          <td>${escapeHTML(subscription.status)}</td>
-        </tr>
-      `).join("")
-    : `<tr><td colspan="4">No subscriptions yet.</td></tr>`;
-}
+    document.getElementById("pendingPayments").textContent =
+      payments.filter(
+        item => item.status === "pending"
+      ).length;
 
-showMessage(
-  "Administrator access verified. Dashboard data loaded successfully.",
-  "success"
-);
+    // Display students
+    const studentsTable =
+      document.getElementById("studentsTable");
 
-} catch (error) {
-console.error("Admin dashboard error:", error);
+    if (studentsTable) {
+      if (students.length === 0) {
+        studentsTable.innerHTML = `
+          <tr>
+            <td colspan="3">No students registered yet.</td>
+          </tr>
+        `;
+      } else {
+        studentsTable.innerHTML = students.slice(0, 10).map(student => `
+          <tr>
+            <td>${escapeHTML(student.full_name)}</td>
+            <td>${escapeHTML(student.phone)}</td>
+            <td>${formatDate(student.created_at)}</td>
+          </tr>
+        `).join("");
+      }
+    }
 
-showMessage(
-  error.message || "Something went wrong while loading the dashboard.",
-  "error"
-);
+    // Display payments
+    const paymentsTable =
+      document.getElementById("paymentsTable");
 
-} finally {
-refreshButton.disabled = false;
-refreshButton.textContent = "Refresh Data";
-}
+    if (paymentsTable) {
+      if (payments.length === 0) {
+        paymentsTable.innerHTML = `
+          <tr>
+            <td colspan="4">No payment records yet.</td>
+          </tr>
+        `;
+      } else {
+        paymentsTable.innerHTML = payments.slice(0, 10).map(payment => `
+          <tr>
+            <td>${formatUGX(payment.amount_ugx)}</td>
+            <td>${escapeHTML(payment.payment_provider)}</td>
+            <td>${escapeHTML(payment.transaction_reference || "Not provided")}</td>
+            <td>${escapeHTML(payment.status)}</td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    // Display subscriptions
+    const subscriptionsTable =
+      document.getElementById("subscriptionsTable");
+
+    if (subscriptionsTable) {
+      if (subscriptions.length === 0) {
+        subscriptionsTable.innerHTML = `
+          <tr>
+            <td colspan="4">No subscriptions yet.</td>
+          </tr>
+        `;
+      } else {
+        subscriptionsTable.innerHTML =
+          subscriptions.slice(0, 10).map(subscription => `
+            <tr>
+              <td>${escapeHTML(subscription.student_id)}</td>
+              <td>${escapeHTML(subscription.course_id)}</td>
+              <td>${escapeHTML(subscription.plan_id)}</td>
+              <td>${escapeHTML(subscription.status)}</td>
+            </tr>
+          `).join("");
+      }
+    }
+
+    // Successful dashboard load
+    showMessage(
+      "Administrator access verified. Dashboard data loaded successfully.",
+      "success"
+    );
+
+  } catch (error) {
+    console.error("Admin dashboard error:", error);
+
+    showMessage(
+      error.message || "Something went wrong while loading the dashboard.",
+      "error"
+    );
+
+  } finally {
+    refreshButton.disabled = false;
+    refreshButton.textContent = "Refresh Data";
+  }
 }
 
 // Refresh dashboard
-refreshButton?.addEventListener("click", loadAdminDashboard);
+refreshButton?.addEventListener(
+  "click",
+  loadAdminDashboard
+);
 
-// Logout
+// Administrator logout
 logoutButton?.addEventListener("click", async () => {
-logoutButton.disabled = true;
-logoutButton.textContent = "Logging out...";
+  logoutButton.disabled = true;
+  logoutButton.textContent = "Logging out...";
 
-const { error } = await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
 
-if (error) {
-console.error("Logout error:", error);
-}
+  if (error) {
+    console.error("Logout error:", error);
+  }
 
-window.location.href = "/education/login.html";
+  window.location.href = "/education/login.html";
 });
 
-// Initial dashboard load
+// Start dashboard
 loadAdminDashboard();
