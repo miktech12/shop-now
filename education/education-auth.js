@@ -376,8 +376,18 @@ async function loadMyCourses(studentId) {
             subscription.subscription_plans?.plan_name ||
             "Subscription";
 
-        const status =
+        let status =
             subscription.status || "pending";
+
+        // Automatically treat any subscription past its end date as expired,
+        // even if the stored status still says "active".
+        if (
+            status === "active" &&
+            subscription.ends_at &&
+            new Date(subscription.ends_at).getTime() <= Date.now()
+        ) {
+            status = "expired";
+        }
 
         let expiry = "";
 
