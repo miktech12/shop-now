@@ -7,10 +7,12 @@ const SUPABASE_ANON_KEY =
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+// Dashboard elements
 const message = document.getElementById("adminMessage");
 const refreshButton = document.getElementById("refreshButton");
 const logoutButton = document.getElementById("logoutButton");
 
+// Prevent HTML injection
 function escapeHTML(value) {
 return String(value ?? "").replace(/[&<>"']/g, character => ({
 "&": "&",
@@ -21,16 +23,20 @@ return String(value ?? "").replace(/[&<>"']/g, character => ({
 })[character]);
 }
 
+// Format Ugandan currency
 function formatUGX(amount) {
 return "UGX " + Number(amount || 0).toLocaleString("en-UG");
 }
 
+// Format dates
 function formatDate(date) {
 if (!date) return "--";
 
 const parsedDate = new Date(date);
 
-if (Number.isNaN(parsedDate.getTime())) return "--";
+if (Number.isNaN(parsedDate.getTime())) {
+return "--";
+}
 
 return parsedDate.toLocaleDateString("en-UG", {
 day: "numeric",
@@ -39,6 +45,7 @@ year: "numeric"
 });
 }
 
+// Update dashboard message
 function showMessage(text, type = "") {
 if (!message) return;
 
@@ -46,6 +53,7 @@ message.textContent = text;
 message.className = "admin-message " + type;
 }
 
+// Read detailed server errors
 async function getServerError(error) {
 let serverMessage = "";
 let serverDetails = "";
@@ -65,7 +73,7 @@ const result = await error.context.clone().json();
 }
 
 } catch (readError) {
-console.error(readError);
+console.error("Error reading server response:", readError);
 }
 
 console.error("Server error:", {
@@ -82,8 +90,12 @@ return serverMessage || error?.message ||
 "Could not access administrator dashboard.";
 }
 
+// Load administrator dashboard
 async function loadAdminDashboard() {
-if (!refreshButton) return;
+if (!refreshButton) {
+console.error("Refresh button not found.");
+return;
+}
 
 try {
 refreshButton.disabled = true;
@@ -103,7 +115,9 @@ if (sessionError || !sessionData.session) {
 
 const { data, error } = await supabase.functions.invoke(
   "admin-dashboard",
-  { method: "POST" }
+  {
+    method: "POST"
+  }
 );
 
 if (error) {
@@ -111,13 +125,16 @@ if (error) {
 }
 
 if (!data || !data.success) {
-  throw new Error(data?.error || "Administrator access denied.");
+  throw new Error(
+    data?.error || "Administrator access denied."
+  );
 }
 
 const students = data.students || [];
 const subscriptions = data.subscriptions || [];
 const payments = data.payments || [];
 
+// Update statistics
 document.getElementById("totalStudents").textContent =
   students.length;
 
@@ -130,6 +147,7 @@ document.getElementById("activeSubscriptions").textContent =
 document.getElementById("pendingPayments").textContent =
   payments.filter(item => item.status === "pending").length;
 
+// Students table
 const studentsTable = document.getElementById("studentsTable");
 
 if (studentsTable) {
@@ -144,6 +162,7 @@ if (studentsTable) {
     : `<tr><td colspan="3">No students registered yet.</td></tr>`;
 }
 
+// Payments table
 const paymentsTable = document.getElementById("paymentsTable");
 
 if (paymentsTable) {
@@ -159,6 +178,7 @@ if (paymentsTable) {
     : `<tr><td colspan="4">No payment records yet.</td></tr>`;
 }
 
+// Subscriptions table
 const subscriptionsTable =
   document.getElementById("subscriptionsTable");
 
@@ -183,7 +203,10 @@ showMessage(
 } catch (error) {
 console.error("Admin dashboard error:", error);
 
-showMessage(error.message, "error");
+showMessage(
+  error.message || "Something went wrong while loading the dashboard.",
+  "error"
+);
 
 } finally {
 refreshButton.disabled = false;
@@ -191,17 +214,22 @@ refreshButton.textContent = "Refresh Data";
 }
 }
 
+// Refresh dashboard
 refreshButton?.addEventListener("click", loadAdminDashboard);
 
+// Logout
 logoutButton?.addEventListener("click", async () => {
 logoutButton.disabled = true;
 logoutButton.textContent = "Logging out...";
 
 const { error } = await supabase.auth.signOut();
 
-if (error) console.error(error);
+if (error) {
+console.error("Logout error:", error);
+}
 
 window.location.href = "/education/login.html";
 });
 
+// Initial dashboard load
 loadAdminDashboard();
