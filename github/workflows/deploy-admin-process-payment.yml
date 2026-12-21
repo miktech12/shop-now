@@ -1,0 +1,29 @@
+name: Deploy Admin Payment Processing
+
+"on":
+  push:
+    branches:
+      - main
+    paths:
+      - 'supabase/functions/admin-process-payment/**'
+      - '.github/workflows/deploy-admin-process-payment.yml'
+
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy Payment Processing
+        run: supabase functions deploy admin-process-payment --project-ref lvcpgeicrulwciiydtia --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
