@@ -14,7 +14,7 @@ const message = document.getElementById("adminMessage");
 const refreshButton = document.getElementById("refreshButton");
 const logoutButton = document.getElementById("logoutButton");
 
-// Prevent HTML injection when displaying database information
+// Prevent HTML injection
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;",
@@ -72,9 +72,26 @@ async function loadAdminDashboard() {
       }
     );
 
+    // Read the actual server error
     if (error) {
+      let serverMessage = "";
+
+      try {
+        if (error.context) {
+          const response = error.context.clone();
+          const result = await response.json();
+          serverMessage = result.error || "";
+        }
+      } catch (e) {
+        console.log("Could not read server response:", e);
+      }
+
+      console.error("Admin server response:", error);
+
       throw new Error(
-        data?.error || error.message || "Could not access administrator dashboard."
+        serverMessage ||
+        error.message ||
+        "Could not access administrator dashboard."
       );
     }
 
