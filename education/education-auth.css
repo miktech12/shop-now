@@ -912,3 +912,74 @@ input {
     padding: 18px;
   }
 }
+
+
+
+
+
+/* ===============================
+   COURSE LESSONS INSIDE MY COURSES
+   =============================== */
+
+.course-lessons {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.course-lessons h4 {
+  margin: 0 0 0.6rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #dfff00;
+}
+
+.course-lessons-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.course-lessons-list li {
+  margin: 0;
+}
+
+.course-lesson-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  text-decoration: none;
+  color: #ffffff;
+  background: #101114;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.course-lesson-link small {
+  color: #9ca3af;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.course-lesson-link:hover {
+  border-color: #dfff00;
+  color: #dfff00;
+}
+
+.course-lesson-link-disabled {
+  opacity: 0.6;
+}
+
+.course-lessons-empty {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 0.85rem;
+}
