@@ -1,13 +1,7 @@
 /* ============================================================
    PUMEKA ADMIN — admin.js
    Uses the SHARED Supabase client created by auth-state.js
-   (window.shopNowSupabase). This means:
-     • No second Supabase config here.
-     • Same login session as the storefront (key: shopnow-auth).
-     • Sign in once → both storefront and admin are logged in.
-
-   ⚠️ auth-state.js MUST load before this file.
-   ⚠️ Do NOT create a new Supabase client here.
+   (window.shopNowSupabase). Same login session as the storefront.
    ============================================================ */
 
 if (!window.shopNowSupabase) {
@@ -22,9 +16,9 @@ let currentUser = null;
 let productsCache = [];
 let editingId = null;
 let selectedImageFile = null;
-let adminVerified = false;   // NEW — prevents double verify on OAuth return
+let adminVerified = false;
 
-/* ---------- ORDER STATUSES (adjust if your site uses different names) ---------- */
+/* ---------- ORDER STATUSES ---------- */
 const ORDER_STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"];
 
 /* ============================================================
@@ -64,35 +58,91 @@ function slugify(name) {
 }
 
 /* ============================================================
-   AUTH
+   AUTH  —  REWRITTEN for OAuth callback timing
    ============================================================ */
+
+function setLoginStatus(text) {
+  const el = $("login-status");
+  if (!el) return;
+  el.textContent = text || "";
+}
+
 async function boot() {
-  // NEW — Listen for auth events. This catches the Google OAuth
-  // return, and also any sign-in that happens in another tab.
+  console.log("[admin] boot start, url:", window.location.href);
+
+  // 1) Listen FIRST, before calling getSession(). This catches:
+  //    - SIGNED_IN when Google's code exchange completes after boot
+  //    - INITIAL_SESSION when the client was already initialised
+  //      before admin.js registered (common in OAuth returns)
   supabase.auth.onAuthStateChange(async (event, session) => {
+    console.log("[admin] auth event:", event, session?.user?.email);
     if (adminVerified) return;
-    if (event === "SIGNED_IN" && session?.user) {
+    if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session?.user) {
       await verifyAdminAndShow(session.user);
     }
   });
 
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return showLogin();
+  // 2) Check URL — did Google just send us back with a code or error?
+  const params = new URLSearchParams(window.location.search);
+  const hasCode  = params.has("code");
+  const hasError = params.has("error");
+
+  if (hasError) {
+    setLoginStatus("");
+    showLogin("Google sign-in was cancelled or failed: " + (params.get("error_description") || params.get("error")));
+    // Clean the URL so a refresh doesn't re-trigger this
+    window.history.replaceState({}, document.title, window.location.pathname);
+    return;
+  }
+
+  // 3) Try getSession() first
+  let { data: { session } } = await supabase.auth.getSession();
+  console.log("[admin] initial getSession:", session?.user?.email || null);
+
+  // 4) If URL has ?code= but no session yet → the code exchange is
+  //    still running inside Supabase's auth client. Poll for up to
+  //    ~6 seconds, letting INITIAL_SESSION/SIGNED_IN fire when ready.
+  if (!session && hasCode) {
+    setLoginStatus("Completing Google sign-in…");
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 300));
+      ({ data: { session } } = await supabase.auth.getSession());
+      if (session) break;
+      console.log("[admin] waiting for code exchange, attempt", i + 1);
+    }
+    setLoginStatus("");
+    // Remove ?code=... from URL once we've handled it (keeps things clean)
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+
+  if (!session) {
+    console.log("[admin] no session after boot");
+    return showLogin();
+  }
+
   await verifyAdminAndShow(session.user);
 }
 
 async function verifyAdminAndShow(user) {
-  if (adminVerified) return;   // NEW — idempotent guard
+  if (adminVerified) return;
+
+  setLoginStatus("Verifying administrator access…");
+  console.log("[admin] verifying is_shop_admin for", user.email, user.id);
 
   const { data, error } = await supabase.rpc("is_shop_admin");
+  console.log("[admin] is_shop_admin →", { data, error });
+
   if (error || data !== true) {
+    setLoginStatus("");
     await supabase.auth.signOut();
+    adminVerified = false;
     showLogin("This account does not have administrator access.");
     return;
   }
 
   adminVerified = true;
   currentUser = user;
+  setLoginStatus("");
   showDashboard();
 }
 
@@ -103,7 +153,6 @@ function showLogin(message) {
   $("login-btn").disabled = false;
   $("login-btn").textContent = "Sign In";
 
-  // NEW — reset Google button too
   const gbtn = $("google-login-btn");
   if (gbtn) {
     gbtn.disabled = false;
@@ -142,12 +191,12 @@ $("login-form").addEventListener("submit", async (e) => {
   await verifyAdminAndShow(data.user);
 });
 
-/* ---------- NEW: Google sign-in ---------- */
+/* ---------- Google sign-in ---------- */
 async function googleLogin() {
   $("login-error").textContent = "";
   const btn = $("google-login-btn");
   btn.disabled = true;
-  btn.textContent = "Redirecting to Google…";
+  btn.innerHTML = '<span class="g-icon">G</span> Redirecting…';
 
   const redirectTo = window.location.origin + window.location.pathname;
 
@@ -162,8 +211,6 @@ async function googleLogin() {
     btn.innerHTML = '<span class="g-icon">G</span> Sign in with Google';
     return;
   }
-  // On success, the page navigates away. On return, boot() +
-  // onAuthStateChange() will pick up the session and verify admin.
 }
 
 $("google-login-btn").addEventListener("click", googleLogin);
@@ -172,7 +219,7 @@ $("google-login-btn").addEventListener("click", googleLogin);
 $("logout-btn").addEventListener("click", async () => {
   await supabase.auth.signOut();
   currentUser = null;
-  adminVerified = false;   // NEW — allow a fresh login
+  adminVerified = false;
   showLogin();
 });
 
@@ -332,7 +379,6 @@ function renderProductCard(p) {
   `;
 }
 
-/* Event delegation for product actions */
 $("products-list").addEventListener("click", async (e) => {
   const btn = e.target.closest("button[data-action]");
   if (!btn) return;
@@ -367,9 +413,7 @@ $("products-list").addEventListener("click", async (e) => {
   }
 
   if (action === "delete") {
-    const ok = window.confirm(
-      `Delete "${product.name}" permanently? This cannot be undone.`
-    );
+    const ok = window.confirm(`Delete "${product.name}" permanently? This cannot be undone.`);
     if (!ok) return;
     const { error } = await supabase.from("products").delete().eq("id", id);
     if (error) return toast(error.message, true);
@@ -427,7 +471,6 @@ function openProductForEdit(p) {
   switchToSection("add-product");
 }
 
-/* Image preview */
 $("product-image").addEventListener("change", (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) {
@@ -454,7 +497,6 @@ $("product-image").addEventListener("change", (e) => {
   reader.readAsDataURL(file);
 });
 
-/* Save (draft or publish) */
 $("save-draft-btn").addEventListener("click", () => submitProductForm("draft"));
 $("product-form").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -535,7 +577,6 @@ function setFormBusy(busy) {
   $("publish-btn").textContent = busy ? "Saving…" : "Publish";
 }
 
-/* Upload an image file to product-images/<productId>/<timestamp>.<ext> */
 async function uploadProductImage(file, productId) {
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
   const path = `${productId}/${Date.now()}.${ext}`;
@@ -613,7 +654,6 @@ function renderOrderCard(o) {
   `;
 }
 
-/* Event delegation for order status change */
 $("orders-list").addEventListener("change", async (e) => {
   const select = e.target.closest("select[data-status-select]");
   if (!select) return;
