@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -26,6 +26,13 @@
         <button type="submit" id="login-btn">Sign In</button>
         <div id="login-error" class="error"></div>
       </form>
+
+      <!-- === NEW: Google sign-in === -->
+      <div class="login-divider"><span>OR</span></div>
+      <button type="button" id="google-login-btn" class="google-btn">
+        <span class="g-icon">G</span>
+        Sign in with Google
+      </button>
 
       <p class="login-footnote">Only authorised Pumeka administrators can access this page.</p>
     </div>
@@ -151,7 +158,6 @@
          2. auth-state.js creates window.shopNowSupabase
             (same client + same session as the storefront)
          3. admin.js uses window.shopNowSupabase
-       If index.html uses a different CDN URL, match it here.
        ============================================ -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="auth-state.js"></script>
