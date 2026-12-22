@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+  <title>Lesson Pages | Pumeka Education Admin</title>
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="admin-lessons.css">
+</head>
+<body>
+
+  <header class="admin-header">
+    <a href="/education/" class="brand">
+      PUMEKA <span>EDUCATION</span>
+    </a>
+
+    <div class="header-actions">
+      <span class="admin-label">ADMINISTRATOR</span>
+      <a href="/education/admin.html" class="header-link">← Dashboard</a>
+      <button id="logoutButton">Logout</button>
+    </div>
+  </header>
+
+  <main class="admin-container">
+
+    <section class="welcome-section">
+      <div>
+        <p class="eyebrow">LESSON PAGES</p>
+        <h1>Create and Edit Lessons</h1>
+        <p>Publish study pages that students see inside their course.</p>
+      </div>
+    </section>
+
+    <div id="adminMessage" class="admin-message">
+      Verifying administrator access...
+    </div>
+
+    <!-- COURSE SELECT -->
+    <section class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <h2>Choose a Course</h2>
+          <p>Lessons are organised by course.</p>
+        </div>
+      </div>
+      <select id="lessonCourseSelect" class="admin-select">
+        <option value="">Loading courses...</option>
+      </select>
+    </section>
+
+    <!-- LESSONS LIST -->
+    <section class="dashboard-section" id="lessonsListSection" hidden>
+      <div class="section-heading">
+        <div>
+          <h2>Lessons in This Course</h2>
+          <p id="lessonsCountLabel"></p>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Lesson</th>
+              <th>Unit / Topic</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="lessonsTable">
+            <tr><td colspan="5">Loading lessons...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="lesson-actions-row">
+        <button type="button" id="newLessonButton" class="refresh-button">
+          + Create New Lesson
+        </button>
+      </div>
+    </section>
+
+    <!-- LESSON FORM -->
+    <section class="dashboard-section" id="lessonFormSection" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 id="lessonFormHeading">Create New Lesson</h2>
+          <p>Content supports HTML: headings, paragraphs, lists, tables, images (via URLs), and blockquotes.</p>
+        </div>
+      </div>
+
+      <form id="lessonForm" class="lesson-editor-form">
+        <input type="hidden" id="lessonIdInput">
+
+        <div class="form-grid">
+          <label>
+            Title *
+            <input
+              type="text"
+              id="lessonTitleInput"
+              required
+              minlength="2"
+              maxlength="200"
+              placeholder="e.g. Introduction to Laboratory Safety"
+            >
+          </label>
+
+          <label>
+            Slug (URL identifier) *
+            <input
+              type="text"
+              id="lessonSlugInput"
+              required
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              placeholder="e.g. introduction-to-laboratory-safety"
+            >
+            <small>Lowercase letters, numbers and hyphens only. Used in the lesson URL.</small>
+          </label>
+
+          <label class="full-width">
+            Subtitle (optional)
+            <input type="text" id="lessonSubtitleInput" maxlength="300">
+          </label>
+
+          <label>
+            Academic Year (optional)
+            <input type="text" id="lessonYearInput" placeholder="e.g. Year 1">
+          </label>
+
+          <label>
+            Semester (optional)
+            <input type="text" id="lessonSemesterInput" placeholder="e.g. Semester 1">
+          </label>
+
+          <label>
+            Unit (optional)
+            <input type="text" id="lessonUnitInput" placeholder="e.g. Anatomy">
+          </label>
+
+          <label>
+            Topic (optional)
+            <input type="text" id="lessonTopicInput" placeholder="e.g. Heart Structure">
+          </label>
+
+          <label>
+            Display Order
+            <input type="number" id="lessonOrderInput" value="0" step="1">
+            <small>Lower numbers appear first in the lesson list.</small>
+          </label>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="lessonPublishedInput" checked>
+            Published (visible to subscribed students)
+          </label>
+        </div>
+
+        <label class="full-width">
+          Lesson Content (HTML) *
+          <textarea
+            id="lessonContentInput"
+            rows="18"
+            required
+            placeholder="<h2>Introduction</h2><p>Write your lesson content here...</p>"
+          ></textarea>
+        </label>
+
+        <div class="lesson-editor-actions">
+          <button type="submit" id="lessonSaveButton" class="refresh-button">
+            Save Lesson
+          </button>
+          <button type="button" id="lessonCancelButton" class="secondary-button">
+            Cancel
+          </button>
+        </div>
+
+        <p id="lessonFormMessage" class="admin-message"></p>
+      </form>
+    </section>
+
+  </main>
+
+  <footer class="admin-footer">
+    Pumeka Education Administration · 2026
+  </footer>
+
+  <script type="module" src="admin-lessons.js"></script>
+</body>
+</html>
