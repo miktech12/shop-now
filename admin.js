@@ -6,15 +6,76 @@ Product management, inventory and supplier costs
 (() => {
 "use strict";
 
-const supabase = window.shopNowSupabase;
+/* -----------------------------------------------------
+SUPABASE CLIENT
+Prefer the shared client from auth-state.js (window.shopNowSupabase).
+If that is missing, build our own client using the same project config
++ same storageKey so the session from auth.html is still found.
+----------------------------------------------------- */
+
+const SUPABASE_URL = "https://dawbweoeilojcrnbvnjz.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OT_KESJmwBFXiDcd--lnxw_IO7Nzf61";
+const PROJECT_REF = "dawbweoeilojcrnbvnjz";
+
+const storageAdapter = {
+  getItem(key) {
+    const candidateKeys = [key, "shopnow-auth", `sb-${PROJECT_REF}-auth-token`];
+    for (const k of candidateKeys) {
+      const value = localStorage.getItem(k) ?? sessionStorage.getItem(k);
+      if (value) return value;
+    }
+    return null;
+  },
+  setItem(key, value) {
+    if (localStorage.getItem("shopnow_remember") === "false") {
+      sessionStorage.setItem(key, value);
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, value);
+      sessionStorage.removeItem(key);
+    }
+  },
+  removeItem(key) {
+    [key, "shopnow-auth", `sb-${PROJECT_REF}-auth-token`].forEach((k) => {
+      localStorage.removeItem(k);
+      sessionStorage.removeItem(k);
+    });
+  }
+};
+
+function buildClient() {
+  if (window.shopNowSupabase) {
+    console.log("[admin] using shared window.shopNowSupabase");
+    return window.shopNowSupabase;
+  }
+  if (window.supabase && typeof window.supabase.createClient === "function") {
+    console.log("[admin] shared client missing — building fallback client");
+    return window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        storage: storageAdapter,
+        storageKey: "shopnow-auth",
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+  }
+  return null;
+}
+
+const supabase = buildClient();
+
+if (!supabase) {
+  if (!window.supabase) {
+    alert("Supabase library did not load. Check your internet connection, then reload.");
+  } else {
+    alert("Pumeka connection could not be initialized. Please refresh.");
+  }
+  return;
+}
 
 const LOW_STOCK_LIMIT = 5;
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-
-if (!supabase) {
-  alert("Pumeka connection could not be initialized. Please refresh.");
-  return;
-}
 
 /* -----------------------------------------------------
 ELEMENTS
@@ -127,7 +188,9 @@ async function verifyAdmin() {
   } = await supabase.auth.getSession();
 
   if (sessionError || !session) {
-    window.location.replace("auth.html");
+    // Send to auth.html with a return-to-admin redirect
+    const here = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.replace("auth.html?redirect=" + here);
     return false;
   }
 
@@ -177,9 +240,6 @@ async function loadProducts() {
 
   products = data || [];
 
-  /* Load supplier costs from separate table.
-     If the table does not exist yet, log a warning and
-     continue without blocking the product list. */
   try {
     const { data: costData, error: costError } = await supabase
       .from("product_supplier_costs")
@@ -511,7 +571,7 @@ productForm.addEventListener("submit", async (event) => {
 
     if (productError) throw productError;
 
-    /* Save supplier cost separately — non-fatal if table is missing */
+    /* Save supplier cost separately */
     if (wholesalePrice === null) {
       const { error } = await supabase
         .from("product_supplier_costs")
