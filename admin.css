@@ -557,3 +557,51 @@ padding: 9px 11px;
 font-size: 11px;
 }
 }
+
+
+
+
+
+/* ================= NEW: form section heading ================= */
+.form-section-title {
+  margin-top: 20px;
+  margin-bottom: 10px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.form-section-title h3 {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #dfff00;
+  margin: 0 0 4px 0;
+}
+
+.form-section-title p {
+  font-size: 12px;
+  color: #a4a5ad;
+  margin: 0;
+}
+
+/* ================= NEW: meta chips in product list ================= */
+.meta-chip {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  background: #22232a;
+  color: #a4a5ad;
+  margin-right: 6px;
+  margin-top: 4px;
+  text-transform: lowercase;
+}
+
+.meta-chip.meta-badge {
+  background: #dfff00;
+  color: #000;
+  text-transform: uppercase;
+}
