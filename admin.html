@@ -1,11 +1,11 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
   <title>Pumeka Admin</title>
-  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin.css?v=4" />
 </head>
 <body>
 
@@ -27,12 +27,15 @@
         <div id="login-error" class="error"></div>
       </form>
 
-      <!-- === NEW: Google sign-in === -->
+      <!-- === Google sign-in === -->
       <div class="login-divider"><span>OR</span></div>
       <button type="button" id="google-login-btn" class="google-btn">
         <span class="g-icon">G</span>
         Sign in with Google
       </button>
+
+      <!-- === NEW: visible status === -->
+      <div id="login-status" class="login-status"></div>
 
       <p class="login-footnote">Only authorised Pumeka administrators can access this page.</p>
     </div>
@@ -56,7 +59,6 @@
       <button type="button" data-section="orders">Orders</button>
     </nav>
 
-    <!-- ---------- OVERVIEW ---------- -->
     <section id="section-overview" class="admin-section">
       <h2>Overview</h2>
       <div id="stats-grid" class="stats-grid">
@@ -64,26 +66,22 @@
       </div>
     </section>
 
-    <!-- ---------- PRODUCTS ---------- -->
     <section id="section-products" class="admin-section hidden">
       <div class="section-head">
         <h2>Products</h2>
         <button type="button" id="new-product-btn" class="btn-yellow">+ New</button>
       </div>
-
       <div class="toolbar">
         <input type="search" id="product-search" placeholder="Search products by name…" />
         <select id="product-filter" aria-label="Filter by category">
           <option value="">All categories</option>
         </select>
       </div>
-
       <div id="products-list" class="list">
         <div class="loading">Loading products…</div>
       </div>
     </section>
 
-    <!-- ---------- ADD / EDIT PRODUCT ---------- -->
     <section id="section-add-product" class="admin-section hidden">
       <div class="section-head">
         <h2 id="product-form-title">Add Product</h2>
@@ -139,7 +137,6 @@
       </form>
     </section>
 
-    <!-- ---------- ORDERS ---------- -->
     <section id="section-orders" class="admin-section hidden">
       <h2>Orders</h2>
       <div id="orders-list" class="list">
@@ -149,18 +146,10 @@
 
   </div>
 
-  <!-- ================= TOAST ================= -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- ================= SCRIPTS =================
-       Order matters:
-         1. Supabase CDN creates window.supabase
-         2. auth-state.js creates window.shopNowSupabase
-            (same client + same session as the storefront)
-         3. admin.js uses window.shopNowSupabase
-       ============================================ -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="auth-state.js"></script>
-  <script src="admin.js"></script>
+  <script src="auth-state.js?v=4"></script>
+  <script src="admin.js?v=4"></script>
 </body>
 </html>
