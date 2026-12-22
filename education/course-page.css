@@ -696,3 +696,140 @@
     color: #111111 !important;
   }
 }
+
+
+/* ===============================
+   LESSON AUTHORING HELPER CLASSES
+   =============================== */
+
+.lesson-content .callout {
+  margin: 1.2rem 0;
+  padding: 1rem 1.15rem;
+  background: rgba(223, 255, 0, 0.08);
+  border-left: 4px solid #dfff00;
+  border-radius: 0 12px 12px 0;
+  color: #f3f4f6;
+}
+
+.lesson-content .callout h3,
+.lesson-content .callout h4 {
+  margin-top: 0;
+  color: #dfff00;
+}
+
+.lesson-content .callout-tip {
+  background: rgba(52, 211, 153, 0.1);
+  border-left-color: #34d399;
+}
+
+.lesson-content .callout-tip h4 {
+  color: #34d399;
+}
+
+.lesson-content .callout-warning {
+  background: rgba(251, 191, 36, 0.1);
+  border-left-color: #fbbf24;
+}
+
+.lesson-content .callout-warning h4 {
+  color: #fbbf24;
+}
+
+.lesson-content .callout-exam {
+  background: rgba(96, 165, 250, 0.1);
+  border-left-color: #60a5fa;
+}
+
+.lesson-content .callout-exam h4 {
+  color: #60a5fa;
+}
+
+.lesson-content .key-points {
+  margin: 1.4rem 0;
+  padding: 1.1rem 1.2rem;
+  background: #14161b;
+  border: 1px solid rgba(223, 255, 0, 0.35);
+  border-radius: 14px;
+}
+
+.lesson-content .key-points h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #dfff00;
+}
+
+.lesson-content .key-points ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.lesson-content .key-points li {
+  margin: 0.35rem 0;
+}
+
+.lesson-content .steps {
+  counter-reset: lesson-step;
+  list-style: none;
+  padding-left: 0;
+  margin: 1.1rem 0;
+}
+
+.lesson-content .steps li {
+  counter-increment: lesson-step;
+  position: relative;
+  padding: 0.55rem 0.75rem 0.55rem 2.4rem;
+  margin: 0.45rem 0;
+  background: #14161b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+}
+
+.lesson-content .steps li::before {
+  content: counter(lesson-step);
+  position: absolute;
+  left: 0.7rem;
+  top: 0.55rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: #dfff00;
+  color: #101114;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lesson-content figure {
+  margin: 1.3rem 0;
+}
+
+.lesson-content figcaption {
+  color: #9ca3af;
+  font-size: 0.82rem;
+  margin-top: 0.4rem;
+  text-align: center;
+}
+
+.lesson-content .lesson-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  margin: 1.8rem 0;
+}
+
+.lesson-content .exam-question {
+  background: #14161b;
+  border: 1px dashed rgba(96, 165, 250, 0.5);
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  margin: 1.1rem 0;
+}
+
+.lesson-content .exam-question h4 {
+  margin-top: 0;
+  color: #60a5fa;
+}
