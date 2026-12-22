@@ -1,0 +1,244 @@
+/* =====================================================
+   PUMEKA — STOREFRONT AUTO-RENDER (AliExpress-style)
+   Loads published products for the current page
+   from Supabase and injects them into #productGrid
+   using the existing .product card classes.
+   Colors: Pumeka only (yellow #dfff00, black, white, grey)
+   ===================================================== */
+
+(function () {
+  "use strict";
+
+  if (window.__pumekaStorefrontProductsLoaded) return;
+  window.__pumekaStorefrontProductsLoaded = true;
+
+  /* -------------------- CSS INJECTION -------------------- */
+  const style = document.createElement("style");
+  style.id = "pumeka-ali-cards-css";
+  style.textContent = `
+    .ali-price-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .ali-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: #7a7a7a;
+      letter-spacing: 0.2px;
+    }
+    .ali-sold { font-weight: 600; }
+    .ali-rating { color: #ffffff; font-weight: 700; }
+    .ali-old-price {
+      font-size: 11px;
+      color: #7a7a7a;
+      text-decoration: line-through;
+      font-weight: 500;
+    }
+    .ali-sale-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 11px;
+    }
+    .ali-sale-tag {
+      background: #dfff00;
+      color: #000;
+      font-weight: 800;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .ali-sale-pct-text {
+      color: #dfff00;
+      font-weight: 700;
+    }
+    .ali-delivery {
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #dfff00;
+      letter-spacing: 0.3px;
+    }
+    .ali-noimage {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #1a1a1a;
+      color: #dfff00;
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+      font-weight: 900;
+      border-radius: 12px;
+    }
+    .badge.badge-choice {
+      background: #dfff00;
+      color: #000;
+      font-weight: 800;
+    }
+  `;
+  document.head.appendChild(style);
+
+  /* -------------------- PAGE DETECTION -------------------- */
+  function currentPageKey() {
+    let p = decodeURIComponent(window.location.pathname).replace(/^\/+/, "");
+    if (p === "") p = "index.html";
+    if (!p.endsWith(".html")) p = p + ".html";
+    return p;
+  }
+
+  /* -------------------- HELPERS -------------------- */
+  function escapeHTML(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function formatMoney(n) {
+    return "UGX " + Number(n || 0).toLocaleString("en-UG");
+  }
+
+  function formatSold(n) {
+    n = Number(n || 0);
+    if (n >= 1000) return Math.floor(n / 1000) + "k+ sold";
+    if (n >= 100) return n + "+ sold";
+    return n + " sold";
+  }
+
+  function salePct(price, original) {
+    if (!original || original <= 0 || original <= price) return null;
+    return Math.round((1 - price / original) * 100);
+  }
+
+  /* -------------------- CARD BUILDER -------------------- */
+  function buildCard(product) {
+    const price = Number(product.price || 0);
+    const original = product.original_price ? Number(product.original_price) : null;
+    const pct = salePct(price, original);
+    const badge = product.badge || "";
+    const badgeClass = badge ? "badge-" + badge.toLowerCase().replace(/\s+/g, "-") : "";
+    const rating = product.rating ? Number(product.rating) : null;
+    const soldCount = Number(product.sold_count || 0);
+    const freeShipping = product.free_shipping !== false;
+    const categoryFilter = product.category_filter || "";
+    const categoryUpper = (product.category || "").toUpperCase();
+
+    const card = document.createElement("article");
+    card.className = "product";
+    card.setAttribute("data-category", categoryFilter);
+    card.setAttribute("data-name", String(product.name || "").toLowerCase());
+
+    const metaRows = [];
+    if (soldCount > 0) metaRows.push(`<span class="ali-sold">${formatSold(soldCount)}</span>`);
+    if (rating) metaRows.push(`<span class="ali-rating">★ ${rating.toFixed(1)}</span>`);
+    const metaRow = metaRows.length ? `<div class="ali-meta-row">${metaRows.join("")}</div>` : "";
+
+    const saleLine = pct
+      ? `<div class="ali-sale-line"><span class="ali-sale-tag">Sale</span><span class="ali-sale-pct-text">-${pct}% now</span></div>`
+      : "";
+
+    const deliveryLine = freeShipping
+      ? `<div class="ali-delivery">🚚 Free delivery in Uganda</div>`
+      : "";
+
+    card.innerHTML = `
+      <div class="product-image">
+        ${product.image_url
+          ? `<img src="${escapeHTML(product.image_url)}" alt="${escapeHTML(product.name)}" loading="lazy">`
+          : `<div class="ali-noimage">P</div>`}
+        ${badge ? `<span class="badge ${badgeClass}">${escapeHTML(badge)}</span>` : ""}
+        <button type="button" class="wishlist" aria-label="Add to wishlist">♡</button>
+      </div>
+      <div class="product-info">
+        <span class="product-category">${escapeHTML(categoryUpper)}</span>
+        <h3 class="product-name">${escapeHTML(product.name)}</h3>
+        ${metaRow}
+        <div class="product-bottom">
+          <div class="ali-price-wrap">
+            <strong class="price">${formatMoney(price)}</strong>
+            ${pct && original ? `<del class="ali-old-price">${formatMoney(original)}</del>` : ""}
+          </div>
+          <button type="button" class="add-cart" aria-label="Add to cart">+</button>
+        </div>
+        ${saleLine}
+        ${deliveryLine}
+      </div>
+    `;
+
+    /* Wishlist button — uses the page's wishlist() if available, else toast */
+    const wishlistBtn = card.querySelector(".wishlist");
+    if (typeof window.wishlist === "function") {
+      wishlistBtn.addEventListener("click", function () { window.wishlist(this); });
+    } else if (typeof window.toast === "function") {
+      wishlistBtn.addEventListener("click", function () { window.toast("Wishlist coming soon ❤️"); });
+    }
+
+    return card;
+  }
+
+  /* -------------------- MAIN RENDER -------------------- */
+  async function waitForClient() {
+    for (let i = 0; i < 50; i++) {
+      if (window.shopNowSupabase) return window.shopNowSupabase;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    return null;
+  }
+
+  async function renderForCurrentPage() {
+    const supabase = await waitForClient();
+    if (!supabase) { console.warn("[PumekaProducts] Supabase client not available."); return; }
+
+    const grid = document.getElementById("productGrid");
+    if (!grid) { console.warn("[PumekaProducts] #productGrid not found."); return; }
+
+    const pageKey = currentPageKey();
+    console.log("[PumekaProducts] loading for", pageKey);
+
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .eq("status", "published")
+      .contains("target_pages", [pageKey])
+      .order("featured", { ascending: false })
+      .order("created_at", { ascending: false });
+
+    if (error) { console.warn("[PumekaProducts] fetch error:", error.message); return; }
+    if (!data || data.length === 0) { console.log("[PumekaProducts] no products for this page."); return; }
+
+    console.log("[PumekaProducts] injecting", data.length, "product(s)");
+
+    data.forEach((product) => grid.appendChild(buildCard(product)));
+
+    if (typeof window.fixProductButtons === "function") {
+      window.fixProductButtons();
+    } else {
+      grid.querySelectorAll(".product .add-cart").forEach((btn) => {
+        if (btn.dataset.aliBound === "true") return;
+        btn.dataset.aliBound = "true";
+        btn.addEventListener("click", () => {
+          const card = btn.closest(".product");
+          const nameEl = card?.querySelector(".product-name");
+          const priceEl = card?.querySelector(".price");
+          if (!nameEl || !priceEl) return;
+          const name = nameEl.textContent.trim();
+          const price = Number(priceEl.textContent.replace(/[^0-9]/g, ""));
+          if (typeof window.addCart === "function") window.addCart(name, price);
+        });
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", renderForCurrentPage);
+  } else {
+    renderForCurrentPage();
+  }
+})();
