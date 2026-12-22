@@ -11,8 +11,6 @@
    ============================================================ */
 
 if (!window.shopNowSupabase) {
-  // If you see this alert, the script order in admin.html is wrong
-  // or auth-state.js failed to load.
   alert("Admin panel could not reach Supabase. Please reload the page.");
   throw new Error("window.shopNowSupabase is not defined — is auth-state.js loaded before admin.js?");
 }
@@ -24,6 +22,7 @@ let currentUser = null;
 let productsCache = [];
 let editingId = null;
 let selectedImageFile = null;
+let adminVerified = false;   // NEW — prevents double verify on OAuth return
 
 /* ---------- ORDER STATUSES (adjust if your site uses different names) ---------- */
 const ORDER_STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"];
@@ -68,18 +67,31 @@ function slugify(name) {
    AUTH
    ============================================================ */
 async function boot() {
+  // NEW — Listen for auth events. This catches the Google OAuth
+  // return, and also any sign-in that happens in another tab.
+  supabase.auth.onAuthStateChange(async (event, session) => {
+    if (adminVerified) return;
+    if (event === "SIGNED_IN" && session?.user) {
+      await verifyAdminAndShow(session.user);
+    }
+  });
+
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return showLogin();
   await verifyAdminAndShow(session.user);
 }
 
 async function verifyAdminAndShow(user) {
+  if (adminVerified) return;   // NEW — idempotent guard
+
   const { data, error } = await supabase.rpc("is_shop_admin");
   if (error || data !== true) {
     await supabase.auth.signOut();
     showLogin("This account does not have administrator access.");
     return;
   }
+
+  adminVerified = true;
   currentUser = user;
   showDashboard();
 }
@@ -90,6 +102,13 @@ function showLogin(message) {
   $("login-error").textContent = message || "";
   $("login-btn").disabled = false;
   $("login-btn").textContent = "Sign In";
+
+  // NEW — reset Google button too
+  const gbtn = $("google-login-btn");
+  if (gbtn) {
+    gbtn.disabled = false;
+    gbtn.innerHTML = '<span class="g-icon">G</span> Sign in with Google';
+  }
 }
 
 function showDashboard() {
@@ -123,10 +142,37 @@ $("login-form").addEventListener("submit", async (e) => {
   await verifyAdminAndShow(data.user);
 });
 
+/* ---------- NEW: Google sign-in ---------- */
+async function googleLogin() {
+  $("login-error").textContent = "";
+  const btn = $("google-login-btn");
+  btn.disabled = true;
+  btn.textContent = "Redirecting to Google…";
+
+  const redirectTo = window.location.origin + window.location.pathname;
+
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo },
+  });
+
+  if (error) {
+    $("login-error").textContent = error.message || "Google sign-in failed.";
+    btn.disabled = false;
+    btn.innerHTML = '<span class="g-icon">G</span> Sign in with Google';
+    return;
+  }
+  // On success, the page navigates away. On return, boot() +
+  // onAuthStateChange() will pick up the session and verify admin.
+}
+
+$("google-login-btn").addEventListener("click", googleLogin);
+
 /* ---------- Logout ---------- */
 $("logout-btn").addEventListener("click", async () => {
   await supabase.auth.signOut();
   currentUser = null;
+  adminVerified = false;   // NEW — allow a fresh login
   showLogin();
 });
 
@@ -224,7 +270,6 @@ async function loadProducts() {
   }
 
   productsCache = data || [];
-
   refreshCategoryOptions(productsCache);
 
   if (productsCache.length === 0) {
