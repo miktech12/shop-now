@@ -7,10 +7,9 @@ Product management, inventory and supplier costs
 "use strict";
 
 /* -----------------------------------------------------
-SUPABASE CLIENT
-Prefer the shared client from auth-state.js (window.shopNowSupabase).
-If that is missing, build our own client using the same project config
-+ same storageKey so the session from auth.html is still found.
+SUPABASE CLIENT — self-contained
+Prefer window.shopNowSupabase (from auth-state.js),
+else build our own client using the same storageKey.
 ----------------------------------------------------- */
 
 const SUPABASE_URL = "https://dawbweoeilojcrnbvnjz.supabase.co";
@@ -27,13 +26,8 @@ const storageAdapter = {
     return null;
   },
   setItem(key, value) {
-    if (localStorage.getItem("shopnow_remember") === "false") {
-      sessionStorage.setItem(key, value);
-      localStorage.removeItem(key);
-    } else {
-      localStorage.setItem(key, value);
-      sessionStorage.removeItem(key);
-    }
+    // Always persist to localStorage so session survives across tabs
+    localStorage.setItem(key, value);
   },
   removeItem(key) {
     [key, "shopnow-auth", `sb-${PROJECT_REF}-auth-token`].forEach((k) => {
@@ -44,12 +38,8 @@ const storageAdapter = {
 };
 
 function buildClient() {
-  if (window.shopNowSupabase) {
-    console.log("[admin] using shared window.shopNowSupabase");
-    return window.shopNowSupabase;
-  }
+  if (window.shopNowSupabase) return window.shopNowSupabase;
   if (window.supabase && typeof window.supabase.createClient === "function") {
-    console.log("[admin] shared client missing — building fallback client");
     return window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: {
         storage: storageAdapter,
@@ -66,11 +56,7 @@ function buildClient() {
 const supabase = buildClient();
 
 if (!supabase) {
-  if (!window.supabase) {
-    alert("Supabase library did not load. Check your internet connection, then reload.");
-  } else {
-    alert("Pumeka connection could not be initialized. Please refresh.");
-  }
+  alert("Pumeka connection could not be initialized. Please refresh.");
   return;
 }
 
@@ -143,27 +129,17 @@ function showMessage(message, type = "success") {
   messageBox.className = `message-box ${type}`;
   messageBox.hidden = false;
 
-  messageBox.scrollIntoView({
-    behavior: "smooth",
-    block: "nearest"
-  });
+  messageBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
   clearTimeout(showMessage.timeout);
-  showMessage.timeout = setTimeout(() => {
-    messageBox.hidden = true;
-  }, 6000);
+  showMessage.timeout = setTimeout(() => { messageBox.hidden = true; }, 6000);
 }
 
-function hideMessage() {
-  messageBox.hidden = true;
-}
+function hideMessage() { messageBox.hidden = true; }
 
 function createSlug(value) {
-  return String(value)
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  return String(value).toLowerCase().trim()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
 function setLoading(isLoading) {
@@ -176,21 +152,96 @@ function getErrorMessage(error) {
 }
 
 /* -----------------------------------------------------
-AUTHENTICATION AND ADMIN SECURITY
+AUTHENTICATION
 ----------------------------------------------------- */
+
+async function getSessionWithRetry() {
+  // Try immediately
+  let { data: { session } } = await supabase.auth.getSession();
+  if (session) return session;
+
+  // If URL has OAuth code, wait for exchange
+  if (window.location.search.includes("code=")) {
+    adminStatus.textContent = "Completing sign-in...";
+    for (let i = 0; i < 20; i++) {
+      await new Promise(r => setTimeout(r, 300));
+      const { data: { session: s } } = await supabase.auth.getSession();
+      if (s) return s;
+    }
+  }
+  return null;
+}
+
+function showSigninPrompt() {
+  adminStatus.textContent = "Sign in required";
+
+  document.querySelector(".admin-container").innerHTML = `
+    <section class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">PUMEKA ADMIN</p>
+          <h2>Sign in required</h2>
+        </div>
+      </div>
+      <p style="color:#a4a5ad;margin-top:12px;margin-bottom:24px;">
+        Sign in with your administrator Google account to access the Pumeka dashboard.
+      </p>
+      <button id="googleSigninBtn" class="primary-button" type="button" style="width:100%;">
+        Sign in with Google
+      </button>
+      <div id="signinError" style="color:#ff7a7a;margin-top:16px;font-size:14px;text-align:center;"></div>
+    </section>
+  `;
+
+  document.getElementById("googleSigninBtn").addEventListener("click", async () => {
+    const btn = document.getElementById("googleSigninBtn");
+    const errEl = document.getElementById("signinError");
+    errEl.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "Redirecting to Google…";
+
+    const redirectTo = window.location.origin + window.location.pathname;
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo }
+    });
+
+    if (error) {
+      btn.disabled = false;
+      btn.textContent = "Sign in with Google";
+      errEl.textContent = error.message || "Could not start Google sign-in.";
+    }
+  });
+}
+
+function showAccessDenied() {
+  adminStatus.textContent = "Access denied";
+  document.querySelector(".admin-container").innerHTML = `
+    <section class="dashboard-section">
+      <h2>Access Denied</h2>
+      <p style="color:#a4a5ad;margin-top:12px;margin-bottom:24px;">
+        This account is not authorized to access the Pumeka
+        administration dashboard.
+      </p>
+      <button id="switchAccountBtn" class="secondary-button" type="button">
+        Sign in with a different account
+      </button>
+    </section>
+  `;
+  document.getElementById("switchAccountBtn").addEventListener("click", async () => {
+    await supabase.auth.signOut();
+    window.location.reload();
+  });
+}
 
 async function verifyAdmin() {
   adminStatus.textContent = "Checking access...";
 
-  const {
-    data: { session },
-    error: sessionError
-  } = await supabase.auth.getSession();
+  const session = await getSessionWithRetry();
 
-  if (sessionError || !session) {
-    // Send to auth.html with a return-to-admin redirect
-    const here = encodeURIComponent(window.location.pathname + window.location.search);
-    window.location.replace("auth.html?redirect=" + here);
+  if (!session) {
+    showSigninPrompt();
     return false;
   }
 
@@ -199,18 +250,7 @@ async function verifyAdmin() {
   const { data, error } = await supabase.rpc("is_shop_admin");
 
   if (error || data !== true) {
-    adminStatus.textContent = "Access denied";
-
-    document.querySelector(".admin-container").innerHTML = `
-      <section class="dashboard-section">
-        <h2>Access Denied</h2>
-        <p style="color:#a4a5ad;margin-top:12px;">
-          This account is not authorized to access the Pumeka
-          administration dashboard.
-        </p>
-      </section>
-    `;
-
+    showAccessDenied();
     return false;
   }
 
@@ -270,19 +310,10 @@ STATISTICS
 
 function updateStatistics() {
   totalProducts.textContent = products.length;
-
-  publishedProducts.textContent = products.filter(
-    product => product.status === "published"
-  ).length;
-
-  draftProducts.textContent = products.filter(
-    product => product.status === "draft"
-  ).length;
-
+  publishedProducts.textContent = products.filter(p => p.status === "published").length;
+  draftProducts.textContent = products.filter(p => p.status === "draft").length;
   lowStockProducts.textContent = products.filter(
-    product =>
-      product.status === "published" &&
-      Number(product.stock_quantity) <= LOW_STOCK_LIMIT
+    p => p.status === "published" && Number(p.stock_quantity) <= LOW_STOCK_LIMIT
   ).length;
 }
 
@@ -298,9 +329,7 @@ function renderProducts() {
     const matchesSearch =
       String(product.name || "").toLowerCase().includes(search) ||
       String(product.category || "").toLowerCase().includes(search);
-
     const matchesStatus = status === "all" || product.status === status;
-
     return matchesSearch && matchesStatus;
   });
 
@@ -319,10 +348,8 @@ function renderProducts() {
 
     const wholesale = supplierCosts[product.id];
     const retail = Number(product.price || 0);
-
     const margin = wholesale !== undefined && wholesale !== null
-      ? retail - Number(wholesale)
-      : null;
+      ? retail - Number(wholesale) : null;
 
     const image = product.image_url
       ? `<img src="${escapeHTML(product.image_url)}" alt="${escapeHTML(product.name)}" loading="lazy">`
@@ -336,9 +363,7 @@ function renderProducts() {
         <p>Stock: ${Number(product.stock_quantity || 0)} · Supplier: ${
           wholesale === undefined || wholesale === null ? "Not set" : formatMoney(wholesale)
         }</p>
-        <p>${
-          margin === null ? "Margin: Not available" : `Margin: ${formatMoney(margin)}`
-        }</p>
+        <p>${margin === null ? "Margin: Not available" : `Margin: ${formatMoney(margin)}`}</p>
         <span class="product-status ${escapeHTML(product.status)}">
           ${escapeHTML(product.status)}
         </span>
@@ -349,15 +374,8 @@ function renderProducts() {
       </div>
     `;
 
-    row.querySelector('[data-action="edit"]').addEventListener(
-      "click",
-      () => openEditor(product)
-    );
-
-    row.querySelector('[data-action="delete"]').addEventListener(
-      "click",
-      () => deleteProduct(product)
-    );
+    row.querySelector('[data-action="edit"]').addEventListener("click", () => openEditor(product));
+    row.querySelector('[data-action="delete"]').addEventListener("click", () => deleteProduct(product));
 
     productsList.appendChild(row);
   });
@@ -407,10 +425,8 @@ function openEditor(product = null) {
 function closeEditor() {
   productEditor.hidden = true;
   productForm.reset();
-
   selectedImageFile = null;
   currentImageUrl = null;
-
   imagePreview.removeAttribute("src");
   imagePreview.hidden = true;
   imagePreviewText.textContent = "No image selected.";
@@ -422,11 +438,7 @@ IMAGE PREVIEW
 
 productImage.addEventListener("change", () => {
   const file = productImage.files[0];
-
-  if (!file) {
-    selectedImageFile = null;
-    return;
-  }
+  if (!file) { selectedImageFile = null; return; }
 
   if (!file.type.startsWith("image/")) {
     showMessage("Please select a valid image.", "error");
@@ -441,7 +453,6 @@ productImage.addEventListener("change", () => {
   }
 
   selectedImageFile = file;
-
   const previewUrl = URL.createObjectURL(file);
   imagePreview.src = previewUrl;
   imagePreview.hidden = false;
@@ -458,17 +469,11 @@ async function uploadProductImage(file) {
 
   const { error } = await supabase.storage
     .from("product-images")
-    .upload(filePath, file, {
-      upsert: false,
-      contentType: file.type
-    });
+    .upload(filePath, file, { upsert: false, contentType: file.type });
 
   if (error) throw error;
 
-  const { data } = supabase.storage
-    .from("product-images")
-    .getPublicUrl(filePath);
-
+  const { data } = supabase.storage.from("product-images").getPublicUrl(filePath);
   return data.publicUrl;
 }
 
@@ -483,10 +488,8 @@ productForm.addEventListener("submit", async (event) => {
   const name = el("productName").value.trim();
   const category = el("productCategory").value;
   const description = el("productDescription").value.trim();
-
   const retailPrice = Number(el("retailPrice").value);
   const wholesaleInput = el("wholesalePrice").value.trim();
-
   const stockQuantity = Number(el("stockQuantity").value);
   const status = el("productStatus").value;
   const featured = el("productFeatured").checked;
@@ -495,19 +498,16 @@ productForm.addEventListener("submit", async (event) => {
     showMessage("Please enter the product name and category.", "error");
     return;
   }
-
   if (!Number.isFinite(retailPrice) || retailPrice < 0) {
     showMessage("Enter a valid retail price.", "error");
     return;
   }
-
   if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
     showMessage("Enter a valid stock quantity.", "error");
     return;
   }
 
   let wholesalePrice = null;
-
   if (wholesaleInput !== "") {
     wholesalePrice = Number(wholesaleInput);
     if (!Number.isFinite(wholesalePrice) || wholesalePrice < 0) {
@@ -525,13 +525,9 @@ productForm.addEventListener("submit", async (event) => {
 
   try {
     let imageUrl = currentImageUrl;
-
-    if (selectedImageFile) {
-      imageUrl = await uploadProductImage(selectedImageFile);
-    }
+    if (selectedImageFile) imageUrl = await uploadProductImage(selectedImageFile);
 
     const productId = el("productId").value;
-
     const productData = {
       name,
       slug: createSlug(name) + "-" + Date.now().toString(36),
@@ -545,49 +541,29 @@ productForm.addEventListener("submit", async (event) => {
       updated_at: new Date().toISOString()
     };
 
-    let savedProduct;
-    let productError;
+    let savedProduct, productError;
 
     if (productId) {
-      const result = await supabase
-        .from("products")
-        .update(productData)
-        .eq("id", productId)
-        .select()
-        .single();
-
+      const result = await supabase.from("products").update(productData).eq("id", productId).select().single();
       savedProduct = result.data;
       productError = result.error;
     } else {
-      const result = await supabase
-        .from("products")
-        .insert(productData)
-        .select()
-        .single();
-
+      const result = await supabase.from("products").insert(productData).select().single();
       savedProduct = result.data;
       productError = result.error;
     }
 
     if (productError) throw productError;
 
-    /* Save supplier cost separately */
     if (wholesalePrice === null) {
-      const { error } = await supabase
-        .from("product_supplier_costs")
-        .delete()
-        .eq("product_id", savedProduct.id);
-
+      const { error } = await supabase.from("product_supplier_costs").delete().eq("product_id", savedProduct.id);
       if (error) console.warn("Could not clear supplier cost:", error.message);
     } else {
-      const { error } = await supabase
-        .from("product_supplier_costs")
-        .upsert({
-          product_id: savedProduct.id,
-          wholesale_price: wholesalePrice,
-          updated_at: new Date().toISOString()
-        });
-
+      const { error } = await supabase.from("product_supplier_costs").upsert({
+        product_id: savedProduct.id,
+        wholesale_price: wholesalePrice,
+        updated_at: new Date().toISOString()
+      });
       if (error) console.warn("Could not save supplier cost:", error.message);
     }
 
@@ -610,13 +586,9 @@ async function deleteProduct(product) {
   const confirmed = confirm(
     `Delete "${product.name}" permanently?\n\nThis will also delete its supplier cost record.`
   );
-
   if (!confirmed) return;
 
-  const { error } = await supabase
-    .from("products")
-    .delete()
-    .eq("id", product.id);
+  const { error } = await supabase.from("products").delete().eq("id", product.id);
 
   if (error) {
     showMessage("Could not delete product: " + getErrorMessage(error), "error");
@@ -640,9 +612,8 @@ statusFilter.addEventListener("change", renderProducts);
 el("logoutButton").addEventListener("click", async () => {
   const confirmed = confirm("Are you sure you want to log out?");
   if (!confirmed) return;
-
   await supabase.auth.signOut();
-  window.location.replace("auth.html");
+  window.location.reload();
 });
 
 /* -----------------------------------------------------
@@ -653,6 +624,11 @@ async function startDashboard() {
   const authorized = await verifyAdmin();
   if (!authorized) return;
   await loadProducts();
+
+  // Clean ?code=... from URL after successful sign-in
+  if (window.location.search.includes("code=")) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
 }
 
 startDashboard();
