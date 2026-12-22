@@ -12,8 +12,8 @@ const LOW_STOCK_LIMIT = 5;
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 if (!supabase) {
-alert("Pumeka connection could not be initialized. Please refresh.");
-return;
+  alert("Pumeka connection could not be initialized. Please refresh.");
+  return;
 }
 
 /* -----------------------------------------------------
@@ -61,63 +61,57 @@ HELPERS
 ----------------------------------------------------- */
 
 function escapeHTML(value) {
-return String(value ?? "").replace(/[&<>"']/g, (character) => {
-const entities = {
-"&": "&",
-"<": "<",
-">": ">",
-'"': """,
-"'": "'"
-};
-
-  return entities[character];
-});
-
+  return String(value ?? "").replace(/[&<>"']/g, (character) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    };
+    return entities[character];
+  });
 }
 
 function formatMoney(value) {
-return "UGX " + Number(value || 0).toLocaleString("en-UG");
+  return "UGX " + Number(value || 0).toLocaleString("en-UG");
 }
 
 function showMessage(message, type = "success") {
-messageBox.textContent = message;
-messageBox.className = "message-box ${type}";
-messageBox.hidden = false;
+  messageBox.textContent = message;
+  messageBox.className = `message-box ${type}`;
+  messageBox.hidden = false;
 
-messageBox.scrollIntoView({
-  behavior: "smooth",
-  block: "nearest"
-});
+  messageBox.scrollIntoView({
+    behavior: "smooth",
+    block: "nearest"
+  });
 
-clearTimeout(showMessage.timeout);
-
-showMessage.timeout = setTimeout(() => {
-  messageBox.hidden = true;
-}, 6000);
-
+  clearTimeout(showMessage.timeout);
+  showMessage.timeout = setTimeout(() => {
+    messageBox.hidden = true;
+  }, 6000);
 }
 
 function hideMessage() {
-messageBox.hidden = true;
+  messageBox.hidden = true;
 }
 
 function createSlug(value) {
-return String(value)
-.toLowerCase()
-.trim()
-.replace(/[^a-z0-9]+/g, "-")
-.replace(/^-+|-+$/g, "");
+  return String(value)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 function setLoading(isLoading) {
-saveProductButton.disabled = isLoading;
-saveProductButton.textContent = isLoading
-? "Saving..."
-: "Save Product";
+  saveProductButton.disabled = isLoading;
+  saveProductButton.textContent = isLoading ? "Saving..." : "Save Product";
 }
 
 function getErrorMessage(error) {
-return error?.message || "An unexpected error occurred.";
+  return error?.message || "An unexpected error occurred.";
 }
 
 /* -----------------------------------------------------
@@ -125,94 +119,89 @@ AUTHENTICATION AND ADMIN SECURITY
 ----------------------------------------------------- */
 
 async function verifyAdmin() {
-adminStatus.textContent = "Checking access...";
+  adminStatus.textContent = "Checking access...";
 
-const {
-  data: { session },
-  error: sessionError
-} = await supabase.auth.getSession();
+  const {
+    data: { session },
+    error: sessionError
+  } = await supabase.auth.getSession();
 
-if (sessionError || !session) {
-  window.location.replace("auth.html");
-  return false;
-}
+  if (sessionError || !session) {
+    window.location.replace("auth.html");
+    return false;
+  }
 
-currentUser = session.user;
+  currentUser = session.user;
 
-const { data, error } = await supabase.rpc("is_shop_admin");
+  const { data, error } = await supabase.rpc("is_shop_admin");
 
-if (error || data !== true) {
-  adminStatus.textContent = "Access denied";
+  if (error || data !== true) {
+    adminStatus.textContent = "Access denied";
 
-  document.querySelector(".admin-container").innerHTML = `
-    <section class="dashboard-section">
-      <h2>Access Denied</h2>
-      <p style="color:#a4a5ad;margin-top:12px;">
-        This account is not authorized to access the Pumeka
-        administration dashboard.
-      </p>
-    </section>
-  `;
+    document.querySelector(".admin-container").innerHTML = `
+      <section class="dashboard-section">
+        <h2>Access Denied</h2>
+        <p style="color:#a4a5ad;margin-top:12px;">
+          This account is not authorized to access the Pumeka
+          administration dashboard.
+        </p>
+      </section>
+    `;
 
-  return false;
-}
+    return false;
+  }
 
-adminStatus.textContent = "Administrator verified";
-
-return true;
-
+  adminStatus.textContent = "Administrator verified";
+  return true;
 }
 
 /* -----------------------------------------------------
-LOAD PRODUCTS AND PRIVATE SUPPLIER COSTS
+LOAD PRODUCTS AND SUPPLIER COSTS
 ----------------------------------------------------- */
 
 async function loadProducts() {
-productsLoading.hidden = false;
-productsList.innerHTML = "";
-productsEmpty.hidden = true;
+  productsLoading.hidden = false;
+  productsList.innerHTML = "";
+  productsEmpty.hidden = true;
 
-const { data, error } = await supabase
-  .from("products")
-  .select("*")
-  .order("created_at", { ascending: false });
+  const { data, error } = await supabase
+    .from("products")
+    .select("*")
+    .order("created_at", { ascending: false });
 
-if (error) {
+  if (error) {
+    productsLoading.hidden = true;
+    showMessage("Could not load products: " + getErrorMessage(error), "error");
+    return;
+  }
+
+  products = data || [];
+
+  /* Load supplier costs from separate table.
+     If the table does not exist yet, log a warning and
+     continue without blocking the product list. */
+  try {
+    const { data: costData, error: costError } = await supabase
+      .from("product_supplier_costs")
+      .select("product_id, wholesale_price");
+
+    if (costError) {
+      console.warn("Supplier costs table unavailable:", costError.message);
+      supplierCosts = {};
+    } else {
+      supplierCosts = {};
+      (costData || []).forEach((item) => {
+        supplierCosts[item.product_id] = item.wholesale_price;
+      });
+    }
+  } catch (err) {
+    console.warn("Supplier costs fetch error:", err);
+    supplierCosts = {};
+  }
+
   productsLoading.hidden = true;
-  showMessage("Could not load products: " + getErrorMessage(error), "error");
-  return;
-}
-
-products = data || [];
-
-const {
-  data: costData,
-  error: costError
-} = await supabase
-  .from("product_supplier_costs")
-  .select("product_id, wholesale_price");
-
-if (costError) {
-  productsLoading.hidden = true;
-  showMessage(
-    "Products loaded, but supplier costs could not be retrieved: " +
-    getErrorMessage(costError),
-    "error"
-  );
-  return;
-}
-
-supplierCosts = {};
-
-(costData || []).forEach((item) => {
-  supplierCosts[item.product_id] = item.wholesale_price;
-});
-
-productsLoading.hidden = true;
-
-updateStatistics();
-renderProducts();
-
+  updateStatistics();
+  renderProducts();
 }
 
 /* -----------------------------------------------------
@@ -220,22 +209,21 @@ STATISTICS
 ----------------------------------------------------- */
 
 function updateStatistics() {
-totalProducts.textContent = products.length;
+  totalProducts.textContent = products.length;
 
-publishedProducts.textContent = products.filter(
-  product => product.status === "published"
-).length;
+  publishedProducts.textContent = products.filter(
+    product => product.status === "published"
+  ).length;
 
-draftProducts.textContent = products.filter(
-  product => product.status === "draft"
-).length;
+  draftProducts.textContent = products.filter(
+    product => product.status === "draft"
+  ).length;
 
-lowStockProducts.textContent = products.filter(
-  product =>
-    product.status === "published" &&
-    Number(product.stock_quantity) <= LOW_STOCK_LIMIT
-).length;
-
+  lowStockProducts.textContent = products.filter(
+    product =>
+      product.status === "published" &&
+      Number(product.stock_quantity) <= LOW_STOCK_LIMIT
+  ).length;
 }
 
 /* -----------------------------------------------------
@@ -243,105 +231,76 @@ RENDER PRODUCT LIST
 ----------------------------------------------------- */
 
 function renderProducts() {
-const search = productSearch.value.trim().toLowerCase();
-const status = statusFilter.value;
+  const search = productSearch.value.trim().toLowerCase();
+  const status = statusFilter.value;
 
-const filtered = products.filter((product) => {
-  const matchesSearch =
-    String(product.name || "").toLowerCase().includes(search) ||
-    String(product.category || "").toLowerCase().includes(search);
+  const filtered = products.filter((product) => {
+    const matchesSearch =
+      String(product.name || "").toLowerCase().includes(search) ||
+      String(product.category || "").toLowerCase().includes(search);
 
-  const matchesStatus =
-    status === "all" || product.status === status;
+    const matchesStatus = status === "all" || product.status === status;
 
-  return matchesSearch && matchesStatus;
-});
+    return matchesSearch && matchesStatus;
+  });
 
-productsList.innerHTML = "";
+  productsList.innerHTML = "";
 
-if (filtered.length === 0) {
-  productsEmpty.hidden = false;
-  return;
-}
+  if (filtered.length === 0) {
+    productsEmpty.hidden = false;
+    return;
+  }
 
-productsEmpty.hidden = true;
+  productsEmpty.hidden = true;
 
-filtered.forEach((product) => {
-  const row = document.createElement("article");
+  filtered.forEach((product) => {
+    const row = document.createElement("article");
+    row.className = "product-row";
 
-  row.className = "product-row";
+    const wholesale = supplierCosts[product.id];
+    const retail = Number(product.price || 0);
 
-  const wholesale = supplierCosts[product.id];
-  const retail = Number(product.price || 0);
+    const margin = wholesale !== undefined && wholesale !== null
+      ? retail - Number(wholesale)
+      : null;
 
-  const margin = wholesale !== undefined && wholesale !== null
-    ? retail - Number(wholesale)
-    : null;
+    const image = product.image_url
+      ? `<img src="${escapeHTML(product.image_url)}" alt="${escapeHTML(product.name)}" loading="lazy">`
+      : `<div class="product-placeholder" style="width:65px;height:65px;border-radius:8px;background:#22232a;display:grid;place-items:center;color:#dfff00;font-size:20px;">P</div>`;
 
-  const image = product.image_url
-    ? `<img src="${escapeHTML(product.image_url)}" alt="${escapeHTML(product.name)}" loading="lazy">`
-    : `<div class="product-placeholder" style="
-        width:65px;height:65px;border-radius:8px;
-        background:#22232a;display:grid;place-items:center;
-        color:#dfff00;font-size:20px;">P</div>`;
+    row.innerHTML = `
+      ${image}
+      <div class="product-info">
+        <h3>${escapeHTML(product.name)}</h3>
+        <p>${escapeHTML(product.category)} · ${formatMoney(retail)}</p>
+        <p>Stock: ${Number(product.stock_quantity || 0)} · Supplier: ${
+          wholesale === undefined || wholesale === null ? "Not set" : formatMoney(wholesale)
+        }</p>
+        <p>${
+          margin === null ? "Margin: Not available" : `Margin: ${formatMoney(margin)}`
+        }</p>
+        <span class="product-status ${escapeHTML(product.status)}">
+          ${escapeHTML(product.status)}
+        </span>
+      </div>
+      <div class="product-actions">
+        <button type="button" class="edit-button" data-action="edit">Edit</button>
+        <button type="button" class="delete-button" data-action="delete">Delete</button>
+      </div>
+    `;
 
-  row.innerHTML = `
-    ${image}
+    row.querySelector('[data-action="edit"]').addEventListener(
+      "click",
+      () => openEditor(product)
+    );
 
-    <div class="product-info">
-      <h3>${escapeHTML(product.name)}</h3>
+    row.querySelector('[data-action="delete"]').addEventListener(
+      "click",
+      () => deleteProduct(product)
+    );
 
-      <p>
-        ${escapeHTML(product.category)}
-        · ${formatMoney(retail)}
-      </p>
-
-      <p>
-        Stock: ${Number(product.stock_quantity || 0)}
-        · Supplier: ${
-          wholesale === undefined || wholesale === null
-            ? "Not set"
-            : formatMoney(wholesale)
-        }
-      </p>
-
-      <p>
-        ${
-          margin === null
-            ? "Margin: Not available"
-            : `Margin: ${formatMoney(margin)}`
-        }
-      </p>
-
-      <span class="product-status ${escapeHTML(product.status)}">
-        ${escapeHTML(product.status)}
-      </span>
-    </div>
-
-    <div class="product-actions">
-      <button type="button" class="edit-button" data-action="edit">
-        Edit
-      </button>
-
-      <button type="button" class="delete-button" data-action="delete">
-        Delete
-      </button>
-    </div>
-  `;
-
-  row.querySelector('[data-action="edit"]').addEventListener(
-    "click",
-    () => openEditor(product)
-  );
-
-  row.querySelector('[data-action="delete"]').addEventListener(
-    "click",
-    () => deleteProduct(product)
-  );
-
-  productsList.appendChild(row);
-});
-
+    productsList.appendChild(row);
+  });
 }
 
 /* -----------------------------------------------------
@@ -349,62 +308,52 @@ OPEN PRODUCT EDITOR
 ----------------------------------------------------- */
 
 function openEditor(product = null) {
-hideMessage();
+  hideMessage();
+  productForm.reset();
 
-productForm.reset();
+  selectedImageFile = null;
+  currentImageUrl = product?.image_url || null;
 
-selectedImageFile = null;
-currentImageUrl = product?.image_url || null;
+  el("productId").value = product?.id || "";
+  el("editorTitle").textContent = product ? "Edit Product" : "Add New Product";
 
-el("productId").value = product?.id || "";
-el("editorTitle").textContent = product
-  ? "Edit Product"
-  : "Add New Product";
+  el("productName").value = product?.name || "";
+  el("productCategory").value = product?.category || "";
+  el("productDescription").value = product?.description || "";
 
-el("productName").value = product?.name || "";
-el("productCategory").value = product?.category || "";
-el("productDescription").value = product?.description || "";
+  el("retailPrice").value = product?.price ?? "";
+  el("wholesalePrice").value = product ? supplierCosts[product.id] ?? "" : "";
 
-el("retailPrice").value = product?.price ?? "";
-el("wholesalePrice").value =
-  product ? supplierCosts[product.id] ?? "" : "";
+  el("stockQuantity").value = product?.stock_quantity ?? 0;
+  el("productStatus").value = product?.status || "draft";
+  el("productFeatured").checked = product?.featured || false;
 
-el("stockQuantity").value = product?.stock_quantity ?? 0;
-el("productStatus").value = product?.status || "draft";
-el("productFeatured").checked = product?.featured || false;
+  productImage.value = "";
 
-productImage.value = "";
+  if (currentImageUrl) {
+    imagePreview.src = currentImageUrl;
+    imagePreview.hidden = false;
+    imagePreviewText.textContent = "Current product image";
+  } else {
+    imagePreview.removeAttribute("src");
+    imagePreview.hidden = true;
+    imagePreviewText.textContent = "No image selected.";
+  }
 
-if (currentImageUrl) {
-  imagePreview.src = currentImageUrl;
-  imagePreview.hidden = false;
-  imagePreviewText.textContent = "Current product image";
-} else {
-  imagePreview.removeAttribute("src");
-  imagePreview.hidden = true;
-  imagePreviewText.textContent = "No image selected.";
-}
-
-productEditor.hidden = false;
-
-productEditor.scrollIntoView({
-  behavior: "smooth",
-  block: "start"
-});
-
+  productEditor.hidden = false;
+  productEditor.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function closeEditor() {
-productEditor.hidden = true;
-productForm.reset();
+  productEditor.hidden = true;
+  productForm.reset();
 
-selectedImageFile = null;
-currentImageUrl = null;
+  selectedImageFile = null;
+  currentImageUrl = null;
 
-imagePreview.removeAttribute("src");
-imagePreview.hidden = true;
-imagePreviewText.textContent = "No image selected.";
-
+  imagePreview.removeAttribute("src");
+  imagePreview.hidden = true;
+  imagePreviewText.textContent = "No image selected.";
 }
 
 /* -----------------------------------------------------
@@ -412,33 +361,31 @@ IMAGE PREVIEW
 ----------------------------------------------------- */
 
 productImage.addEventListener("change", () => {
-const file = productImage.files[0];
+  const file = productImage.files[0];
 
-if (!file) {
-  selectedImageFile = null;
-  return;
-}
+  if (!file) {
+    selectedImageFile = null;
+    return;
+  }
 
-if (!file.type.startsWith("image/")) {
-  showMessage("Please select a valid image.", "error");
-  productImage.value = "";
-  return;
-}
+  if (!file.type.startsWith("image/")) {
+    showMessage("Please select a valid image.", "error");
+    productImage.value = "";
+    return;
+  }
 
-if (file.size > MAX_IMAGE_SIZE) {
-  showMessage("Image must be 5MB or smaller.", "error");
-  productImage.value = "";
-  return;
-}
+  if (file.size > MAX_IMAGE_SIZE) {
+    showMessage("Image must be 5MB or smaller.", "error");
+    productImage.value = "";
+    return;
+  }
 
-selectedImageFile = file;
+  selectedImageFile = file;
 
-const previewUrl = URL.createObjectURL(file);
-
-imagePreview.src = previewUrl;
-imagePreview.hidden = false;
-imagePreviewText.textContent = file.name;
-
+  const previewUrl = URL.createObjectURL(file);
+  imagePreview.src = previewUrl;
+  imagePreview.hidden = false;
+  imagePreviewText.textContent = file.name;
 });
 
 /* -----------------------------------------------------
@@ -446,30 +393,23 @@ UPLOAD IMAGE
 ----------------------------------------------------- */
 
 async function uploadProductImage(file) {
-const safeName = file.name
-.toLowerCase()
-.replace(/[^a-z0-9.-]/g, "-");
+  const safeName = file.name.toLowerCase().replace(/[^a-z0-9.-]/g, "-");
+  const filePath = `products/${crypto.randomUUID()}-${safeName}`;
 
-const filePath =
-  `products/${crypto.randomUUID()}-${safeName}`;
+  const { error } = await supabase.storage
+    .from("product-images")
+    .upload(filePath, file, {
+      upsert: false,
+      contentType: file.type
+    });
 
-const { error } = await supabase.storage
-  .from("product-images")
-  .upload(filePath, file, {
-    upsert: false,
-    contentType: file.type
-  });
+  if (error) throw error;
 
-if (error) {
-  throw error;
-}
+  const { data } = supabase.storage
+    .from("product-images")
+    .getPublicUrl(filePath);
 
-const { data } = supabase.storage
-  .from("product-images")
-  .getPublicUrl(filePath);
-
-return data.publicUrl;
-
+  return data.publicUrl;
 }
 
 /* -----------------------------------------------------
@@ -477,167 +417,129 @@ SAVE PRODUCT
 ----------------------------------------------------- */
 
 productForm.addEventListener("submit", async (event) => {
-event.preventDefault();
+  event.preventDefault();
+  hideMessage();
 
-hideMessage();
+  const name = el("productName").value.trim();
+  const category = el("productCategory").value;
+  const description = el("productDescription").value.trim();
 
-const name = el("productName").value.trim();
-const category = el("productCategory").value;
-const description = el("productDescription").value.trim();
+  const retailPrice = Number(el("retailPrice").value);
+  const wholesaleInput = el("wholesalePrice").value.trim();
 
-const retailPrice = Number(el("retailPrice").value);
-const wholesaleInput = el("wholesalePrice").value.trim();
+  const stockQuantity = Number(el("stockQuantity").value);
+  const status = el("productStatus").value;
+  const featured = el("productFeatured").checked;
 
-const stockQuantity = Number(el("stockQuantity").value);
-const status = el("productStatus").value;
-
-const featured = el("productFeatured").checked;
-
-if (!name || !category) {
-  showMessage("Please enter the product name and category.", "error");
-  return;
-}
-
-if (!Number.isFinite(retailPrice) || retailPrice < 0) {
-  showMessage("Enter a valid retail price.", "error");
-  return;
-}
-
-if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
-  showMessage("Enter a valid stock quantity.", "error");
-  return;
-}
-
-let wholesalePrice = null;
-
-if (wholesaleInput !== "") {
-  wholesalePrice = Number(wholesaleInput);
-
-  if (!Number.isFinite(wholesalePrice) || wholesalePrice < 0) {
-    showMessage("Enter a valid wholesale price.", "error");
+  if (!name || !category) {
+    showMessage("Please enter the product name and category.", "error");
     return;
   }
-}
 
-if (!["draft", "published", "archived"].includes(status)) {
-  showMessage("Invalid product status.", "error");
-  return;
-}
-
-setLoading(true);
-
-try {
-  let imageUrl = currentImageUrl;
-
-  if (selectedImageFile) {
-    imageUrl = await uploadProductImage(selectedImageFile);
+  if (!Number.isFinite(retailPrice) || retailPrice < 0) {
+    showMessage("Enter a valid retail price.", "error");
+    return;
   }
 
-  const productId = el("productId").value;
-
-  const productData = {
-    name,
-    slug: createSlug(name),
-    category,
-    description: description || null,
-    price: retailPrice,
-    stock_quantity: stockQuantity,
-    status,
-    featured,
-    image_url: imageUrl,
-    updated_at: new Date().toISOString()
-  };
-
-  let savedProduct;
-  let productError;
-
-  if (productId) {
-    const result = await supabase
-      .from("products")
-      .update(productData)
-      .eq("id", productId)
-      .select()
-      .single();
-
-    savedProduct = result.data;
-    productError = result.error;
-
-  } else {
-    const result = await supabase
-      .from("products")
-      .insert(productData)
-      .select()
-      .single();
-
-    savedProduct = result.data;
-    productError = result.error;
+  if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
+    showMessage("Enter a valid stock quantity.", "error");
+    return;
   }
 
-  if (productError) {
-    throw productError;
-  }
+  let wholesalePrice = null;
 
-  /* Save supplier cost separately */
-
-  if (wholesalePrice === null) {
-    const { error } = await supabase
-      .from("product_supplier_costs")
-      .delete()
-      .eq("product_id", savedProduct.id);
-
-    if (error) {
-      showMessage(
-        "Product saved, but the old supplier cost could not be cleared: " +
-        getErrorMessage(error),
-        "error"
-      );
-
-      await loadProducts();
-      return;
-    }
-
-  } else {
-    const { error } = await supabase
-      .from("product_supplier_costs")
-      .upsert({
-        product_id: savedProduct.id,
-        wholesale_price: wholesalePrice,
-        updated_at: new Date().toISOString()
-      });
-
-    if (error) {
-      showMessage(
-        "Product saved, but supplier cost was not saved. " +
-        "Edit the product and try saving the cost again. " +
-        getErrorMessage(error),
-        "error"
-      );
-
-      await loadProducts();
+  if (wholesaleInput !== "") {
+    wholesalePrice = Number(wholesaleInput);
+    if (!Number.isFinite(wholesalePrice) || wholesalePrice < 0) {
+      showMessage("Enter a valid wholesale price.", "error");
       return;
     }
   }
 
-  closeEditor();
+  if (!["draft", "published", "archived"].includes(status)) {
+    showMessage("Invalid product status.", "error");
+    return;
+  }
 
-  showMessage(
-    productId
-      ? "Product updated successfully."
-      : "Product added successfully."
-  );
+  setLoading(true);
 
-  await loadProducts();
+  try {
+    let imageUrl = currentImageUrl;
 
-} catch (error) {
-  showMessage(
-    "Could not save product: " + getErrorMessage(error),
-    "error"
-  );
+    if (selectedImageFile) {
+      imageUrl = await uploadProductImage(selectedImageFile);
+    }
 
-} finally {
-  setLoading(false);
-}
+    const productId = el("productId").value;
 
+    const productData = {
+      name,
+      slug: createSlug(name) + "-" + Date.now().toString(36),
+      category,
+      description: description || null,
+      price: retailPrice,
+      stock_quantity: stockQuantity,
+      status,
+      featured,
+      image_url: imageUrl,
+      updated_at: new Date().toISOString()
+    };
+
+    let savedProduct;
+    let productError;
+
+    if (productId) {
+      const result = await supabase
+        .from("products")
+        .update(productData)
+        .eq("id", productId)
+        .select()
+        .single();
+
+      savedProduct = result.data;
+      productError = result.error;
+    } else {
+      const result = await supabase
+        .from("products")
+        .insert(productData)
+        .select()
+        .single();
+
+      savedProduct = result.data;
+      productError = result.error;
+    }
+
+    if (productError) throw productError;
+
+    /* Save supplier cost separately — non-fatal if table is missing */
+    if (wholesalePrice === null) {
+      const { error } = await supabase
+        .from("product_supplier_costs")
+        .delete()
+        .eq("product_id", savedProduct.id);
+
+      if (error) console.warn("Could not clear supplier cost:", error.message);
+    } else {
+      const { error } = await supabase
+        .from("product_supplier_costs")
+        .upsert({
+          product_id: savedProduct.id,
+          wholesale_price: wholesalePrice,
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) console.warn("Could not save supplier cost:", error.message);
+    }
+
+    closeEditor();
+    showMessage(productId ? "Product updated successfully." : "Product added successfully.");
+    await loadProducts();
+
+  } catch (error) {
+    showMessage("Could not save product: " + getErrorMessage(error), "error");
+  } finally {
+    setLoading(false);
+  }
 });
 
 /* -----------------------------------------------------
@@ -645,30 +547,24 @@ DELETE PRODUCT
 ----------------------------------------------------- */
 
 async function deleteProduct(product) {
-const confirmed = confirm(
-"Delete "${product.name}" permanently?\n\n" +
-"This will also delete its supplier cost record."
-);
-
-if (!confirmed) return;
-
-const { error } = await supabase
-  .from("products")
-  .delete()
-  .eq("id", product.id);
-
-if (error) {
-  showMessage(
-    "Could not delete product: " + getErrorMessage(error),
-    "error"
+  const confirmed = confirm(
+    `Delete "${product.name}" permanently?\n\nThis will also delete its supplier cost record.`
   );
-  return;
-}
 
-showMessage("Product deleted successfully.");
+  if (!confirmed) return;
 
-await loadProducts();
+  const { error } = await supabase
+    .from("products")
+    .delete()
+    .eq("id", product.id);
 
+  if (error) {
+    showMessage("Could not delete product: " + getErrorMessage(error), "error");
+    return;
+  }
+
+  showMessage("Product deleted successfully.");
+  await loadProducts();
 }
 
 /* -----------------------------------------------------
@@ -676,24 +572,17 @@ EVENTS
 ----------------------------------------------------- */
 
 addProductButton.addEventListener("click", () => openEditor());
-
 closeEditorButton.addEventListener("click", closeEditor);
-
 cancelEditorButton.addEventListener("click", closeEditor);
-
 productSearch.addEventListener("input", renderProducts);
-
 statusFilter.addEventListener("change", renderProducts);
 
 el("logoutButton").addEventListener("click", async () => {
-const confirmed = confirm("Are you sure you want to log out?");
+  const confirmed = confirm("Are you sure you want to log out?");
+  if (!confirmed) return;
 
-if (!confirmed) return;
-
-await supabase.auth.signOut();
-
-window.location.replace("auth.html");
-
+  await supabase.auth.signOut();
+  window.location.replace("auth.html");
 });
 
 /* -----------------------------------------------------
@@ -701,12 +590,9 @@ START DASHBOARD
 ----------------------------------------------------- */
 
 async function startDashboard() {
-const authorized = await verifyAdmin();
-
-if (!authorized) return;
-
-await loadProducts();
-
+  const authorized = await verifyAdmin();
+  if (!authorized) return;
+  await loadProducts();
 }
 
 startDashboard();
