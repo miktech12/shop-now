@@ -983,3 +983,45 @@ input {
   color: #9ca3af;
   font-size: 0.85rem;
 }
+
+
+
+
+/* ===============================
+   CHANGE PASSWORD BUTTON
+   =============================== */
+
+.change-password-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(223, 255, 0, 0.35);
+  background: transparent;
+  color: #dfff00;
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.change-password-button:hover {
+  background: rgba(223, 255, 0, 0.12);
+  border-color: #dfff00;
+}
+
+.dashboard-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .change-password-button {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.75rem;
+  }
+}
