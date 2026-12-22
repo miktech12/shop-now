@@ -1,0 +1,154 @@
+/* ==========================================
+   ADMIN LESSON EDITOR — ISOLATED STYLES
+   (admin.css remains untouched)
+   ========================================== */
+
+.header-link {
+  color: #dfff00;
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.42rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid rgba(223, 255, 0, 0.28);
+}
+
+.header-link:hover {
+  background: rgba(223, 255, 0, 0.12);
+}
+
+.admin-select {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #101114;
+  color: #ffffff;
+  font-size: 0.98rem;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.admin-select:focus {
+  outline: none;
+  border-color: #dfff00;
+}
+
+.lesson-actions-row {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.lesson-editor-form {
+  background: #191b20;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.lesson-editor-form .form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+}
+
+@media (min-width: 640px) {
+  .lesson-editor-form .form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.lesson-editor-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: #bbbbbb;
+}
+
+.lesson-editor-form .full-width {
+  width: 100%;
+}
+
+.lesson-editor-form input[type="text"],
+.lesson-editor-form input[type="number"],
+.lesson-editor-form textarea {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #101114;
+  color: #ffffff;
+  font-size: 0.95rem;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.lesson-editor-form textarea {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  resize: vertical;
+  min-height: 280px;
+}
+
+.lesson-editor-form input:focus,
+.lesson-editor-form textarea:focus {
+  outline: none;
+  border-color: #dfff00;
+}
+
+.lesson-editor-form small {
+  color: #888888;
+  font-size: 0.78rem;
+}
+
+.lesson-editor-form .checkbox-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  color: #cccccc;
+}
+
+.lesson-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.secondary-button {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  padding: 0.7rem 1.2rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary-button:hover {
+  border-color: #dfff00;
+  color: #dfff00;
+}
+
+.preview-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid rgba(223, 255, 0, 0.3);
+  color: #dfff00;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.preview-link:hover {
+  background: rgba(223, 255, 0, 0.12);
+}
