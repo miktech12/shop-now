@@ -1,0 +1,31 @@
+name: Deploy Complete Google Profile
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/complete-google-profile/**"
+      - ".github/workflows/deploy-complete-google-profile.yml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy complete-google-profile
+        run: |
+          supabase functions deploy complete-google-profile \
+            --project-ref lvcpgeicrulwciiydtia \
+            --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
