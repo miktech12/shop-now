@@ -1,155 +1,244 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
-  <title>Pumeka Admin</title>
-  <link rel="stylesheet" href="admin.css?v=4" />
-</head>
-<body>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">  <title>Admin Dashboard | Pumeka</title>
+  <meta name="description" content="Manage Pumeka products, inventory and pricing.">  <link rel="stylesheet" href="admin.css">
+</head><body>  <header class="admin-header">
+    <a href="/" class="brand">
+      PUMEKA<span>.</span>
+      <small>ADMIN</small>
+    </a><div class="header-actions">
+  <a href="/" class="store-link">View Store</a>
+  <button id="logoutButton" class="logout-button" type="button">
+    Logout
+  </button>
+</div>
 
-  <!-- ================= LOGIN SCREEN ================= -->
-  <div id="login-screen" class="login-screen">
-    <div class="login-card">
-      <div class="brand">PUMEKA</div>
-      <h1>Admin Panel</h1>
-      <p>Sign in to manage your store</p>
+  </header>  <main class="admin-container"><section class="welcome-section">
+  <div>
+    <p class="eyebrow">PUMEKA MANAGEMENT</p>
+    <h1>Admin Dashboard</h1>
+    <p class="welcome-text">
+      Manage products, pricing and inventory from one place.
+    </p>
+  </div>
 
-      <form id="login-form" autocomplete="on">
-        <label for="login-email">Email</label>
-        <input type="email" id="login-email" placeholder="you@example.com" required autocomplete="username" />
+  <span id="adminStatus" class="status-badge">
+    Checking access...
+  </span>
+</section>
 
-        <label for="login-password">Password</label>
-        <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password" />
+<div id="messageBox" class="message-box" hidden></div>
 
-        <button type="submit" id="login-btn">Sign In</button>
-        <div id="login-error" class="error"></div>
-      </form>
+<section class="stats-grid">
 
-      <!-- === Google sign-in === -->
-      <div class="login-divider"><span>OR</span></div>
-      <button type="button" id="google-login-btn" class="google-btn">
-        <span class="g-icon">G</span>
-        Sign in with Google
+  <article class="stat-card">
+    <span>Total Products</span>
+    <strong id="totalProducts">—</strong>
+  </article>
+
+  <article class="stat-card">
+    <span>Published</span>
+    <strong id="publishedProducts">—</strong>
+  </article>
+
+  <article class="stat-card">
+    <span>Drafts</span>
+    <strong id="draftProducts">—</strong>
+  </article>
+
+  <article class="stat-card">
+    <span>Low Stock</span>
+    <strong id="lowStockProducts">—</strong>
+  </article>
+
+</section>
+
+<section class="dashboard-section">
+
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">INVENTORY</p>
+      <h2>Products</h2>
+    </div>
+
+    <button id="addProductButton" class="primary-button" type="button">
+      + Add Product
+    </button>
+  </div>
+
+  <div class="toolbar">
+
+    <input
+      type="search"
+      id="productSearch"
+      placeholder="Search products..."
+      autocomplete="off"
+    >
+
+    <select id="statusFilter">
+      <option value="all">All Statuses</option>
+      <option value="published">Published</option>
+      <option value="draft">Draft</option>
+      <option value="archived">Archived</option>
+    </select>
+
+  </div>
+
+  <div id="productsLoading" class="loading-state">
+    Loading products...
+  </div>
+
+  <div id="productsEmpty" class="empty-state" hidden>
+    No products found.
+  </div>
+
+  <div id="productsList" class="products-list"></div>
+
+</section>
+
+<section id="productEditor" class="dashboard-section editor-section" hidden>
+
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">PRODUCT MANAGEMENT</p>
+      <h2 id="editorTitle">Add New Product</h2>
+    </div>
+
+    <button id="closeEditorButton" class="secondary-button" type="button">
+      Close
+    </button>
+  </div>
+
+  <form id="productForm">
+
+    <input type="hidden" id="productId">
+
+    <div class="form-grid">
+
+      <label class="form-field">
+        Product Name
+        <input
+          type="text"
+          id="productName"
+          required
+          maxlength="150"
+          placeholder="Enter product name"
+        >
+      </label>
+
+      <label class="form-field">
+        Product Category
+        <select id="productCategory" required>
+          <option value="">Select category</option>
+          <option value="Electronics">Electronics</option>
+          <option value="Fashion">Fashion</option>
+          <option value="Perfumes & Beauty">Perfumes & Beauty</option>
+          <option value="Medical Supplies">Medical Supplies</option>
+          <option value="Home & Lifestyle">Home & Lifestyle</option>
+          <option value="Other">Other</option>
+        </select>
+      </label>
+
+      <label class="form-field full-width">
+        Product Description
+        <textarea
+          id="productDescription"
+          rows="4"
+          placeholder="Describe this product..."
+        ></textarea>
+      </label>
+
+      <label class="form-field">
+        Retail Price (UGX)
+        <input
+          type="number"
+          id="retailPrice"
+          min="0"
+          step="1"
+          required
+          placeholder="Selling price"
+        >
+      </label>
+
+      <label class="form-field">
+        Wholesale Cost (UGX)
+        <input
+          type="number"
+          id="wholesalePrice"
+          min="0"
+          step="1"
+          placeholder="Supplier price"
+        >
+      </label>
+
+      <label class="form-field">
+        Stock Quantity
+        <input
+          type="number"
+          id="stockQuantity"
+          min="0"
+          step="1"
+          value="0"
+          required
+        >
+      </label>
+
+      <label class="form-field">
+        Product Status
+        <select id="productStatus" required>
+          <option value="draft">Draft</option>
+          <option value="published">Published</option>
+          <option value="archived">Archived</option>
+        </select>
+      </label>
+
+      <label class="form-field full-width">
+        Product Image
+        <input
+          type="file"
+          id="productImage"
+          accept="image/*"
+        >
+        <small>Choose a product image from your phone.</small>
+      </label>
+
+      <div class="image-preview-container full-width">
+        <img id="imagePreview" alt="Product preview" hidden>
+        <p id="imagePreviewText">No image selected.</p>
+      </div>
+
+      <label class="checkbox-field full-width">
+        <input type="checkbox" id="productFeatured">
+        Feature this product on the store
+      </label>
+
+    </div>
+
+    <div class="form-actions">
+      <button
+        type="submit"
+        id="saveProductButton"
+        class="primary-button"
+      >
+        Save Product
       </button>
 
-      <!-- === NEW: visible status === -->
-      <div id="login-status" class="login-status"></div>
-
-      <p class="login-footnote">Only authorised Pumeka administrators can access this page.</p>
+      <button
+        type="button"
+        id="cancelEditorButton"
+        class="secondary-button"
+      >
+        Cancel
+      </button>
     </div>
-  </div>
 
-  <!-- ================= DASHBOARD ================= -->
-  <div id="dashboard" class="dashboard hidden">
+  </form>
 
-    <header class="top-bar">
-      <div class="top-bar-left">
-        <span class="brand-small">PUMEKA</span>
-        <span class="top-bar-label">Admin</span>
-      </div>
-      <button id="logout-btn" type="button">Logout</button>
-    </header>
+</section>
 
-    <nav class="admin-nav" aria-label="Admin sections">
-      <button type="button" data-section="overview" class="active">Overview</button>
-      <button type="button" data-section="products">Products</button>
-      <button type="button" data-section="add-product">Add Product</button>
-      <button type="button" data-section="orders">Orders</button>
-    </nav>
-
-    <section id="section-overview" class="admin-section">
-      <h2>Overview</h2>
-      <div id="stats-grid" class="stats-grid">
-        <div class="stat-card"><div class="stat-value">—</div><div class="stat-label">Loading…</div></div>
-      </div>
-    </section>
-
-    <section id="section-products" class="admin-section hidden">
-      <div class="section-head">
-        <h2>Products</h2>
-        <button type="button" id="new-product-btn" class="btn-yellow">+ New</button>
-      </div>
-      <div class="toolbar">
-        <input type="search" id="product-search" placeholder="Search products by name…" />
-        <select id="product-filter" aria-label="Filter by category">
-          <option value="">All categories</option>
-        </select>
-      </div>
-      <div id="products-list" class="list">
-        <div class="loading">Loading products…</div>
-      </div>
-    </section>
-
-    <section id="section-add-product" class="admin-section hidden">
-      <div class="section-head">
-        <h2 id="product-form-title">Add Product</h2>
-        <button type="button" id="cancel-edit-btn" class="btn-ghost hidden">Cancel edit</button>
-      </div>
-
-      <form id="product-form" novalidate>
-        <input type="hidden" id="product-id" />
-
-        <label>Product Name *
-          <input type="text" id="product-name" required maxlength="200" />
-        </label>
-
-        <label>Description
-          <textarea id="product-description" rows="3" maxlength="2000"></textarea>
-        </label>
-
-        <label>Category *
-          <input type="text" id="product-category" list="category-list" required maxlength="80" />
-          <datalist id="category-list"></datalist>
-        </label>
-
-        <div class="field-row">
-          <label>Wholesale Price (UGX)
-            <input type="number" id="product-wholesale" min="0" step="0.01" inputmode="decimal" />
-          </label>
-          <label>Retail Price (UGX) *
-            <input type="number" id="product-price" min="0" step="0.01" required inputmode="decimal" />
-          </label>
-        </div>
-
-        <label>Stock Quantity
-          <input type="number" id="product-stock" min="0" step="1" inputmode="numeric" value="0" />
-        </label>
-
-        <label class="file-label">Product Image
-          <input type="file" id="product-image" accept="image/*" />
-        </label>
-
-        <div id="image-preview" class="image-preview"></div>
-
-        <label class="checkbox-row">
-          <input type="checkbox" id="product-featured" />
-          <span>Featured product (shown prominently on storefront)</span>
-        </label>
-
-        <div class="form-actions">
-          <button type="button" id="save-draft-btn" class="btn-ghost">Save as Draft</button>
-          <button type="submit" id="publish-btn" class="btn-yellow">Publish</button>
-        </div>
-
-        <div id="product-form-error" class="error"></div>
-      </form>
-    </section>
-
-    <section id="section-orders" class="admin-section hidden">
-      <h2>Orders</h2>
-      <div id="orders-list" class="list">
-        <div class="loading">Loading orders…</div>
-      </div>
-    </section>
-
-  </div>
-
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="auth-state.js?v=4"></script>
-  <script src="admin.js?v=4"></script>
-</body>
+  </main>  <footer class="admin-footer">
+    PUMEKA © 2026 — ADMINISTRATION
+  </footer>  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  <script src="auth-state.js"></script>  <script src="admin.js"></script></body>
 </html>
