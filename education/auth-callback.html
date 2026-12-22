@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+  <meta name="robots" content="noindex">
+  <title>Signing In | Pumeka Education</title>
+  <link rel="stylesheet" href="education-auth.css">
+</head>
+<body>
+
+  <main class="auth-container">
+    <section class="auth-card">
+      <p class="auth-label">GOOGLE SIGN-IN</p>
+      <h1 id="callbackTitle">Signing you in...</h1>
+      <p>Please wait while we set up your Pumeka Education session.</p>
+
+      <p id="authMessage" class="auth-message"></p>
+
+      <p>
+        <a href="/education/login.html" id="logoutLink">Cancel and go to Login</a>
+      </p>
+    </section>
+  </main>
+
+  <script type="module" src="auth-callback.js"></script>
+</body>
+</html>
