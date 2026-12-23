@@ -1,6 +1,6 @@
 /* =====================================================
    PUMEKA — STOREFRONT AUTO-RENDER (AliExpress-style)
-   v3 — self-contained client fallback + debug banner
+   v4 — debug banner only shows with ?debug=1 in URL
    ===================================================== */
 
 (function () {
@@ -9,10 +9,11 @@
   if (window.__pumekaStorefrontProductsLoaded) return;
   window.__pumekaStorefrontProductsLoaded = true;
 
-  /* ---- Supabase config (same as auth-state.js / admin.js) ---- */
   const SUPABASE_URL = "https://dawbweoeilojcrnbvnjz.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OT_KESJmwBFXiDcd--lnxw_IO7Nzf61";
   const PROJECT_REF = "dawbweoeilojcrnbvnjz";
+
+  const DEBUG_MODE = new URLSearchParams(window.location.search).has("debug");
 
   const storageAdapter = {
     getItem(key) {
@@ -36,8 +37,9 @@
     }
   };
 
-  /* ---- Debug banner ---- */
+  /* ---- Debug banner: only when ?debug=1 in URL ---- */
   function debugBanner(msg, type) {
+    if (!DEBUG_MODE) return;
     let b = document.getElementById("pumekaProductsDebug");
     if (!b) {
       b = document.createElement("div");
@@ -77,7 +79,6 @@
   `;
   document.head.appendChild(style);
 
-  /* ---- Page detection ---- */
   function currentPageKey() {
     let p = decodeURIComponent(window.location.pathname).replace(/^\/+/, "");
     if (p === "") p = "index.html";
@@ -85,7 +86,6 @@
     return p;
   }
 
-  /* ---- Helpers ---- */
   function escapeHTML(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -108,7 +108,6 @@
     return Math.round((1 - price / original) * 100);
   }
 
-  /* ---- Card builder ---- */
   function buildCard(product) {
     const price = Number(product.price || 0);
     const original = product.original_price ? Number(product.original_price) : null;
@@ -173,19 +172,12 @@
     return card;
   }
 
-  /* ---- Client resolver (with self-contained fallback) ---- */
   async function waitForClient() {
-    // Try window.shopNowSupabase first (auth-state.js)
     for (let i = 0; i < 50; i++) {
-      if (window.shopNowSupabase) {
-        console.log("[PumekaProducts] using window.shopNowSupabase");
-        return window.shopNowSupabase;
-      }
-      // Also check if raw supabase CDN is ready and build our own
+      if (window.shopNowSupabase) return window.shopNowSupabase;
       if (window.supabase && typeof window.supabase.createClient === "function") {
         try {
-          console.log("[PumekaProducts] building fallback Supabase client");
-          const client = window.supabase.createClient(
+          return window.supabase.createClient(
             SUPABASE_URL,
             SUPABASE_PUBLISHABLE_KEY,
             {
@@ -198,7 +190,6 @@
               }
             }
           );
-          return client;
         } catch (err) {
           console.warn("[PumekaProducts] fallback client build error:", err);
         }
@@ -208,18 +199,15 @@
     return null;
   }
 
-  /* ---- Main render ---- */
   async function renderForCurrentPage() {
     const supabase = await waitForClient();
     if (!supabase) {
-      console.warn("[PumekaProducts] no Supabase client available.");
-      debugBanner("Debug: Supabase client missing (window.supabase also undefined)", "error");
+      debugBanner("Debug: Supabase client missing", "error");
       return;
     }
 
     const grid = document.getElementById("productGrid");
     if (!grid) {
-      console.warn("[PumekaProducts] #productGrid not found.");
       debugBanner("Debug: #productGrid missing", "error");
       return;
     }
@@ -235,7 +223,6 @@
         .order("created_at", { ascending: false });
 
       if (error) {
-        console.warn("[PumekaProducts] fetch error:", error);
         debugBanner("Debug error: " + (error.message || "unknown"), "error");
         return;
       }
@@ -248,7 +235,6 @@
       );
 
       if (matching.length === 0) {
-        console.log("[PumekaProducts] no products for this page.");
         debugBanner("Debug: 0 match page " + pageKey, "info");
         return;
       }
