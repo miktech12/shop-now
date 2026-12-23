@@ -1,7 +1,7 @@
-
 /* ==========================================
    PUMEKA GLOBAL PRODUCT SEARCH
    Global search + direct product navigation
+   v2 — now also searches Supabase products
 ========================================== */
 
 (() => {
@@ -11,6 +11,33 @@
     const box = document.querySelector(".search-box");
 
     if (!input || !box) return;
+
+    /* ---- Supabase config (same as auth-state.js / renderer) ---- */
+    const SUPABASE_URL = "https://dawbweoeilojcrnbvnjz.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OT_KESJmwBFXiDcd--lnxw_IO7Nzf61";
+    const PROJECT_REF = "dawbweoeilojcrnbvnjz";
+
+    const storageAdapter = {
+        getItem(key) {
+            const candidateKeys = [key, "shopnow-auth", `sb-${PROJECT_REF}-auth-token`];
+            for (const k of candidateKeys) {
+                try {
+                    const value = localStorage.getItem(k) ?? sessionStorage.getItem(k);
+                    if (value) return value;
+                } catch (_) {}
+            }
+            return null;
+        },
+        setItem(key, value) {
+            try { localStorage.setItem(key, value); } catch (_) {}
+        },
+        removeItem(key) {
+            [key, "shopnow-auth", `sb-${PROJECT_REF}-auth-token`].forEach((k) => {
+                try { localStorage.removeItem(k); } catch (_) {}
+                try { sessionStorage.removeItem(k); } catch (_) {}
+            });
+        }
+    };
 
     /*
       IMPORTANT:
@@ -26,6 +53,7 @@
 
     const MAX_RESULTS = 8;
     const cache = new Map();
+    let supabaseProductsCache = null;
 
     let searchTimer;
     let requestNumber = 0;
@@ -61,6 +89,13 @@
         return normalize(value).replace(/\s+/g, "-") || "product";
     }
 
+    function getCurrentPageKey() {
+        let p = decodeURIComponent(window.location.pathname).replace(/^\/+/, "");
+        if (p === "") p = "index.html";
+        if (!p.endsWith(".html")) p = p + ".html";
+        return p;
+    }
+
     function getProductName(product) {
         return (
             product.querySelector(".product-name")?.textContent ||
@@ -84,12 +119,6 @@
         ).trim();
     }
 
-    /*
-      IMPORTANT:
-      IDs are based on product name and its position.
-      Keep product order consistent between search indexing
-      and the actual destination page.
-    */
     function makeProductId(product, index) {
         return "pumeka-" + slug(getProductName(product)) +
             "-" + (index + 1);
@@ -116,7 +145,7 @@
     }
 
     /* ==========================================
-       PRODUCT DATA
+       PRODUCT DATA (STATIC HTML)
     ========================================== */
 
     function getProductData(product, pageURL, index) {
@@ -134,10 +163,6 @@
             price
         ].join(" "));
 
-        /*
-          Link directly to the product anchor, not just
-          to the page containing the product.
-        */
         const url = new URL(pageURL);
         url.hash = id;
 
@@ -150,6 +175,96 @@
             id,
             url: url.href
         };
+    }
+
+    /* ==========================================
+       SUPABASE CLIENT HELPER
+    ========================================== */
+
+    async function getSupabaseClient() {
+        for (let i = 0; i < 50; i++) {
+            if (window.shopNowSupabase) return window.shopNowSupabase;
+            if (window.supabase && typeof window.supabase.createClient === "function") {
+                try {
+                    return window.supabase.createClient(
+                        SUPABASE_URL,
+                        SUPABASE_PUBLISHABLE_KEY,
+                        {
+                            auth: {
+                                storage: storageAdapter,
+                                storageKey: "shopnow-auth",
+                                persistSession: true,
+                                autoRefreshToken: true,
+                                detectSessionInUrl: true
+                            }
+                        }
+                    );
+                } catch (err) {
+                    console.warn("[PUMEKA SEARCH] Fallback client build error:", err);
+                }
+            }
+            await new Promise(r => setTimeout(r, 100));
+        }
+        return null;
+    }
+
+    /* ==========================================
+       LOAD PRODUCTS FROM SUPABASE
+    ========================================== */
+
+    async function loadSupabaseProducts() {
+        if (supabaseProductsCache) return supabaseProductsCache;
+
+        const supabase = await getSupabaseClient();
+        if (!supabase) return [];
+
+        const { data, error } = await supabase
+            .from("products")
+            .select("*")
+            .eq("status", "published")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.warn("[PUMEKA SEARCH] Supabase fetch error:", error.message);
+            return [];
+        }
+
+        const currentPage = getCurrentPageKey();
+
+        const records = (data || []).map(product => {
+            const id = "sb-" + product.id;
+            const pages = Array.isArray(product.target_pages) ? product.target_pages : [];
+            const page = pages.includes(currentPage)
+                ? currentPage
+                : (pages[0] || currentPage);
+
+            const url = new URL(page, window.location.href);
+            url.hash = id;
+
+            const name = String(product.name || "Product").trim();
+            const category = String(product.category || "Products").trim();
+            const price = "UGX " + Number(product.price || 0).toLocaleString("en-UG");
+
+            const searchable = normalize([
+                name,
+                category,
+                product.category_filter || "",
+                price
+            ].join(" "));
+
+            return {
+                name,
+                category,
+                price,
+                image: product.image_url || "",
+                searchable,
+                id,
+                url: url.href
+            };
+        });
+
+        supabaseProductsCache = records;
+        return records;
     }
 
     /* ==========================================
@@ -197,32 +312,34 @@
     }
 
     /* ==========================================
-       LOAD ALL WEBSITE PRODUCTS
+       LOAD ALL WEBSITE PRODUCTS (HTML + SUPABASE)
     ========================================== */
 
     async function loadAllProducts() {
-        const pages = await Promise.allSettled(
-            SEARCH_PAGES.map(loadPage)
-        );
+        const tasks = [
+            ...SEARCH_PAGES.map(loadPage),
+            loadSupabaseProducts()
+        ];
+
+        const results = await Promise.allSettled(tasks);
 
         const all = [];
 
-        pages.forEach((result, index) => {
+        results.forEach((result, index) => {
             if (result.status === "fulfilled") {
                 all.push(...result.value);
             } else {
+                const label = index < SEARCH_PAGES.length
+                    ? SEARCH_PAGES[index]
+                    : "Supabase products";
                 console.warn(
                     "[PUMEKA SEARCH] Could not search:",
-                    SEARCH_PAGES[index],
+                    label,
                     result.reason
                 );
             }
         });
 
-        /*
-          Avoid duplicate results pointing to the
-          same product URL.
-        */
         const seen = new Set();
 
         return all.filter(product => {
@@ -501,7 +618,13 @@
         const products = document.querySelectorAll(".product");
 
         products.forEach((product, index) => {
-            product.id = makeProductId(product, index);
+            /*
+              Do NOT overwrite ids that the Supabase renderer
+              already set (sb-<uuid>) so hash links work.
+            */
+            if (!product.id || !product.id.startsWith("sb-")) {
+                product.id = makeProductId(product, index);
+            }
 
             product.style.scrollMarginTop = "110px";
         });
@@ -511,7 +634,7 @@
        SCROLL TO THE EXACT SEARCHED PRODUCT
     ========================================== */
 
-    function focusProductFromHash() {
+    async function focusProductFromHash() {
         if (!window.location.hash) return;
 
         let id;
@@ -524,11 +647,23 @@
             return;
         }
 
-        if (!id.startsWith("pumeka-")) return;
+        const isStatic = id.startsWith("pumeka-");
+        const isSupabase = id.startsWith("sb-");
+
+        if (!isStatic && !isSupabase) return;
 
         assignCurrentProductIds();
 
-        const product = document.getElementById(id);
+        let product = document.getElementById(id);
+
+        /* If it is a Supabase card, wait for the renderer to inject it */
+        if (!product && isSupabase) {
+            for (let i = 0; i < 30; i++) {
+                await new Promise(r => setTimeout(r, 100));
+                product = document.getElementById(id);
+                if (product) break;
+            }
+        }
 
         if (!product) {
             console.warn(
