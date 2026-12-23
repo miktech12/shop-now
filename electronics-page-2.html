@@ -547,7 +547,12 @@ function loadCart() {
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed)) return [];
         return parsed.filter(item => item && typeof item.name === "string" && typeof item.price === "number" && typeof item.quantity === "number")
-            .map(item => ({ name: item.name, price: item.price, quantity: Math.max(1, Math.floor(item.quantity)) }));
+            .map(item => ({
+                name: item.name,
+                price: item.price,
+                quantity: Math.max(1, Math.floor(item.quantity)),
+                product_id: (typeof item.product_id === "string" && item.product_id) ? item.product_id : null
+            }));
     } catch (err) { return []; }
 }
 function saveCart() { try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart)); } catch (err) {} }
@@ -556,8 +561,17 @@ function mergeCarts(a, b){
     [...a, ...b].forEach(item => {
         if(!item || !item.name) return;
         const existing = map.get(item.name);
-        if(existing){ existing.quantity += item.quantity || 1; } 
-        else { map.set(item.name, { name: item.name, price: item.price, quantity: item.quantity || 1 }); }
+        if(existing){
+            existing.quantity += item.quantity || 1;
+            if(item.product_id && !existing.product_id) existing.product_id = item.product_id;
+        } else {
+            map.set(item.name, {
+                name: item.name,
+                price: item.price,
+                quantity: item.quantity || 1,
+                product_id: (typeof item.product_id === "string" && item.product_id) ? item.product_id : null
+            });
+        }
     });
     return Array.from(map.values());
 }
@@ -657,7 +671,7 @@ async function placeOrderSupabase(){
     let total = 0; cart.forEach(item => { total += item.price * item.quantity; });
     const orderButton = document.getElementById("placeOrderButton");
     if(orderButton){ orderButton.disabled = true; orderButton.textContent = "Placing Order..."; }
-    const orderItems = cart.map(item => ({ name: item.name, price: item.price, quantity: item.quantity, subtotal: item.price * item.quantity }));
+    const orderItems = cart.map(item => ({ name: item.name, price: item.price, quantity: item.quantity, subtotal: item.price * item.quantity, product_id: item.product_id || null }));
     const { data, error } = await supabaseClient.from("orders").insert([{ user_id: session.user.id, customer_name: customerName, phone: customerPhone, whatsapp: customerWhatsapp || null, delivery_location: deliveryLocation, notes: orderNotes || null, items: orderItems, total: total }]).select().single();
     if(error){ console.error(error); toast("Order failed. Please try again ❌"); if(orderButton){ orderButton.disabled = false; orderButton.textContent = "🛒 PLACE ORDER"; } return; }
     clearCartAndForm(); if(orderButton){ orderButton.disabled = false; orderButton.textContent = "🛒 PLACE ORDER"; } closeCart();
@@ -694,11 +708,17 @@ function addCartFromProduct(button){
     if(!nameElement || !priceElement){ toast("Product information missing ❌"); return; }
     const name = nameElement.textContent.trim(); const price = Number(priceElement.textContent.replace(/[^0-9]/g, ""));
     if(!name || !price){ toast("Invalid product information ❌"); return; }
-    addCart(name, price);
+    const productId = product.getAttribute("data-product-id") || null;
+    addCart(name, price, productId);
 }
-function addCart(name, price){
+function addCart(name, price, productId = null){
     const existing = cart.find(item => item.name === name);
-    if(existing){ existing.quantity++; } else { cart.push({ name, price, quantity: 1 }); }
+    if(existing){
+        existing.quantity++;
+        if(productId && !existing.product_id) existing.product_id = productId;
+    } else {
+        cart.push({ name, price, quantity: 1, product_id: productId });
+    }
     updateCart(); toast(name + " added to cart 🛒");
 }
 
