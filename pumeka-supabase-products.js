@@ -1,6 +1,6 @@
 /* =====================================================
    PUMEKA — STOREFRONT AUTO-RENDER (AliExpress-style)
-   v2 — safer query, client-side filter, visible debug
+   v3 — self-contained client fallback + debug banner
    ===================================================== */
 
 (function () {
@@ -9,7 +9,34 @@
   if (window.__pumekaStorefrontProductsLoaded) return;
   window.__pumekaStorefrontProductsLoaded = true;
 
-  /* ---- Debug banner (temporary — remove after fix confirmed) ---- */
+  /* ---- Supabase config (same as auth-state.js / admin.js) ---- */
+  const SUPABASE_URL = "https://dawbweoeilojcrnbvnjz.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OT_KESJmwBFXiDcd--lnxw_IO7Nzf61";
+  const PROJECT_REF = "dawbweoeilojcrnbvnjz";
+
+  const storageAdapter = {
+    getItem(key) {
+      const candidateKeys = [key, "shopnow-auth", `sb-${PROJECT_REF}-auth-token`];
+      for (const k of candidateKeys) {
+        try {
+          const value = localStorage.getItem(k) ?? sessionStorage.getItem(k);
+          if (value) return value;
+        } catch (_) {}
+      }
+      return null;
+    },
+    setItem(key, value) {
+      try { localStorage.setItem(key, value); } catch (_) {}
+    },
+    removeItem(key) {
+      [key, "shopnow-auth", `sb-${PROJECT_REF}-auth-token`].forEach((k) => {
+        try { localStorage.removeItem(k); } catch (_) {}
+        try { sessionStorage.removeItem(k); } catch (_) {}
+      });
+    }
+  };
+
+  /* ---- Debug banner ---- */
   function debugBanner(msg, type) {
     let b = document.getElementById("pumekaProductsDebug");
     if (!b) {
@@ -17,8 +44,7 @@
       b.id = "pumekaProductsDebug";
       b.style.cssText = `
         position: fixed; top: 0; left: 0; right: 0; z-index: 99999;
-        background: ${type === "error" ? "#ff4d4d" : "#dfff00"};
-        color: ${type === "error" ? "#fff" : "#000"};
+        background: #dfff00; color: #000;
         padding: 8px 12px; font-size: 12px; font-weight: 700;
         font-family: -apple-system, sans-serif; text-align: center;
         box-shadow: 0 2px 8px rgba(0,0,0,0.3);
@@ -33,7 +59,7 @@
     b._t = setTimeout(() => { if (b.parentNode) b.parentNode.removeChild(b); }, 12000);
   }
 
-  /* -------------------- CSS INJECTION -------------------- */
+  /* ---- CSS injection ---- */
   const style = document.createElement("style");
   style.id = "pumeka-ali-cards-css";
   style.textContent = `
@@ -51,7 +77,7 @@
   `;
   document.head.appendChild(style);
 
-  /* -------------------- PAGE DETECTION -------------------- */
+  /* ---- Page detection ---- */
   function currentPageKey() {
     let p = decodeURIComponent(window.location.pathname).replace(/^\/+/, "");
     if (p === "") p = "index.html";
@@ -59,7 +85,7 @@
     return p;
   }
 
-  /* -------------------- HELPERS -------------------- */
+  /* ---- Helpers ---- */
   function escapeHTML(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -82,7 +108,7 @@
     return Math.round((1 - price / original) * 100);
   }
 
-  /* -------------------- CARD BUILDER -------------------- */
+  /* ---- Card builder ---- */
   function buildCard(product) {
     const price = Number(product.price || 0);
     const original = product.original_price ? Number(product.original_price) : null;
@@ -147,20 +173,47 @@
     return card;
   }
 
-  /* -------------------- MAIN RENDER -------------------- */
+  /* ---- Client resolver (with self-contained fallback) ---- */
   async function waitForClient() {
+    // Try window.shopNowSupabase first (auth-state.js)
     for (let i = 0; i < 50; i++) {
-      if (window.shopNowSupabase) return window.shopNowSupabase;
+      if (window.shopNowSupabase) {
+        console.log("[PumekaProducts] using window.shopNowSupabase");
+        return window.shopNowSupabase;
+      }
+      // Also check if raw supabase CDN is ready and build our own
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        try {
+          console.log("[PumekaProducts] building fallback Supabase client");
+          const client = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_PUBLISHABLE_KEY,
+            {
+              auth: {
+                storage: storageAdapter,
+                storageKey: "shopnow-auth",
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true
+              }
+            }
+          );
+          return client;
+        } catch (err) {
+          console.warn("[PumekaProducts] fallback client build error:", err);
+        }
+      }
       await new Promise(r => setTimeout(r, 100));
     }
     return null;
   }
 
+  /* ---- Main render ---- */
   async function renderForCurrentPage() {
     const supabase = await waitForClient();
     if (!supabase) {
-      console.warn("[PumekaProducts] Supabase client not available.");
-      debugBanner("Debug: Supabase client missing", "error");
+      console.warn("[PumekaProducts] no Supabase client available.");
+      debugBanner("Debug: Supabase client missing (window.supabase also undefined)", "error");
       return;
     }
 
@@ -196,7 +249,7 @@
 
       if (matching.length === 0) {
         console.log("[PumekaProducts] no products for this page.");
-        debugBanner("Debug: 0 match page " + pageKey + " (check Section in admin)", "info");
+        debugBanner("Debug: 0 match page " + pageKey, "info");
         return;
       }
 
