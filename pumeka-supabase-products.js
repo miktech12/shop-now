@@ -1,6 +1,6 @@
 /* =====================================================
    PUMEKA — STOREFRONT AUTO-RENDER (AliExpress-style)
-   v4 — debug banner only shows with ?debug=1 in URL
+   v5 — adds stable id (sb-<uuid>) to injected cards for search
    ===================================================== */
 
 (function () {
@@ -37,7 +37,6 @@
     }
   };
 
-  /* ---- Debug banner: only when ?debug=1 in URL ---- */
   function debugBanner(msg, type) {
     if (!DEBUG_MODE) return;
     let b = document.getElementById("pumekaProductsDebug");
@@ -61,7 +60,6 @@
     b._t = setTimeout(() => { if (b.parentNode) b.parentNode.removeChild(b); }, 12000);
   }
 
-  /* ---- CSS injection ---- */
   const style = document.createElement("style");
   style.id = "pumeka-ali-cards-css";
   style.textContent = `
@@ -124,6 +122,8 @@
     card.className = "product";
     card.setAttribute("data-category", categoryFilter);
     card.setAttribute("data-name", String(product.name || "").toLowerCase());
+    /* NEW — stable id so search can link directly to this card */
+    if (product.id) card.id = "sb-" + product.id;
 
     const metaRows = [];
     if (soldCount > 0) metaRows.push(`<span class="ali-sold">${formatSold(soldCount)}</span>`);
