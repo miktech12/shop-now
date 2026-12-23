@@ -1,6 +1,6 @@
 /* =====================================================
    PUMEKA — STOREFRONT AUTO-RENDER (AliExpress-style)
-   v6 — adds data-product-id so cart can send product_id to orders
+   v7 — debug banner removed; clean production version
    ===================================================== */
 
 (function () {
@@ -12,8 +12,6 @@
   const SUPABASE_URL = "https://dawbweoeilojcrnbvnjz.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OT_KESJmwBFXiDcd--lnxw_IO7Nzf61";
   const PROJECT_REF = "dawbweoeilojcrnbvnjz";
-
-  const DEBUG_MODE = new URLSearchParams(window.location.search).has("debug");
 
   const storageAdapter = {
     getItem(key) {
@@ -37,29 +35,7 @@
     }
   };
 
-  function debugBanner(msg, type) {
-    if (!DEBUG_MODE) return;
-    let b = document.getElementById("pumekaProductsDebug");
-    if (!b) {
-      b = document.createElement("div");
-      b.id = "pumekaProductsDebug";
-      b.style.cssText = `
-        position: fixed; top: 0; left: 0; right: 0; z-index: 99999;
-        background: #dfff00; color: #000;
-        padding: 8px 12px; font-size: 12px; font-weight: 700;
-        font-family: -apple-system, sans-serif; text-align: center;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-        white-space: pre-wrap; word-break: break-word;
-      `;
-      document.body.appendChild(b);
-    }
-    b.style.background = type === "error" ? "#ff4d4d" : "#dfff00";
-    b.style.color = type === "error" ? "#fff" : "#000";
-    b.textContent = msg;
-    clearTimeout(b._t);
-    b._t = setTimeout(() => { if (b.parentNode) b.parentNode.removeChild(b); }, 12000);
-  }
-
+  /* ---- CSS injection ---- */
   const style = document.createElement("style");
   style.id = "pumeka-ali-cards-css";
   style.textContent = `
@@ -122,7 +98,6 @@
     card.className = "product";
     card.setAttribute("data-category", categoryFilter);
     card.setAttribute("data-name", String(product.name || "").toLowerCase());
-    /* NEW — stable id + product_id for search & cart */
     if (product.id) {
       card.id = "sb-" + product.id;
       card.setAttribute("data-product-id", product.id);
@@ -205,18 +180,17 @@
   async function renderForCurrentPage() {
     const supabase = await waitForClient();
     if (!supabase) {
-      debugBanner("Debug: Supabase client missing", "error");
+      console.warn("[PumekaProducts] Supabase client not available.");
       return;
     }
 
     const grid = document.getElementById("productGrid");
     if (!grid) {
-      debugBanner("Debug: #productGrid missing", "error");
+      console.warn("[PumekaProducts] #productGrid not found.");
       return;
     }
 
     const pageKey = currentPageKey();
-    debugBanner("Debug: fetching for " + pageKey + " …", "info");
 
     try {
       const { data, error } = await supabase
@@ -226,21 +200,16 @@
         .order("created_at", { ascending: false });
 
       if (error) {
-        debugBanner("Debug error: " + (error.message || "unknown"), "error");
+        console.warn("[PumekaProducts] fetch error:", error.message);
         return;
       }
 
       const allPublished = data || [];
-      debugBanner("Debug: " + allPublished.length + " published products in DB", "info");
-
       const matching = allPublished.filter(p =>
         Array.isArray(p.target_pages) && p.target_pages.includes(pageKey)
       );
 
-      if (matching.length === 0) {
-        debugBanner("Debug: 0 match page " + pageKey, "info");
-        return;
-      }
+      if (matching.length === 0) return;
 
       matching.forEach((product) => grid.appendChild(buildCard(product)));
 
@@ -263,11 +232,8 @@
         });
       }
 
-      debugBanner("✅ Loaded " + matching.length + " product(s) for " + pageKey, "info");
-
     } catch (err) {
-      console.error("[PumekaProducts] exception:", err);
-      debugBanner("Debug exception: " + (err.message || err), "error");
+      console.warn("[PumekaProducts] exception:", err);
     }
   }
 
