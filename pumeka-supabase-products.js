@@ -1,6 +1,6 @@
 /* =====================================================
    PUMEKA — STOREFRONT AUTO-RENDER (AliExpress-style)
-   v5 — adds stable id (sb-<uuid>) to injected cards for search
+   v6 — adds data-product-id so cart can send product_id to orders
    ===================================================== */
 
 (function () {
@@ -122,8 +122,11 @@
     card.className = "product";
     card.setAttribute("data-category", categoryFilter);
     card.setAttribute("data-name", String(product.name || "").toLowerCase());
-    /* NEW — stable id so search can link directly to this card */
-    if (product.id) card.id = "sb-" + product.id;
+    /* NEW — stable id + product_id for search & cart */
+    if (product.id) {
+      card.id = "sb-" + product.id;
+      card.setAttribute("data-product-id", product.id);
+    }
 
     const metaRows = [];
     if (soldCount > 0) metaRows.push(`<span class="ali-sold">${formatSold(soldCount)}</span>`);
@@ -254,7 +257,8 @@
             if (!nameEl || !priceEl) return;
             const name = nameEl.textContent.trim();
             const price = Number(priceEl.textContent.replace(/[^0-9]/g, ""));
-            if (typeof window.addCart === "function") window.addCart(name, price);
+            const productId = card?.getAttribute("data-product-id") || null;
+            if (typeof window.addCart === "function") window.addCart(name, price, productId);
           });
         });
       }
