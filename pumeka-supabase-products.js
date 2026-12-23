@@ -1,9 +1,6 @@
 /* =====================================================
    PUMEKA — STOREFRONT AUTO-RENDER (AliExpress-style)
-   Loads published products for the current page
-   from Supabase and injects them into #productGrid
-   using the existing .product card classes.
-   Colors: Pumeka only (yellow #dfff00, black, white, grey)
+   v2 — safer query, client-side filter, visible debug
    ===================================================== */
 
 (function () {
@@ -12,77 +9,45 @@
   if (window.__pumekaStorefrontProductsLoaded) return;
   window.__pumekaStorefrontProductsLoaded = true;
 
+  /* ---- Debug banner (temporary — remove after fix confirmed) ---- */
+  function debugBanner(msg, type) {
+    let b = document.getElementById("pumekaProductsDebug");
+    if (!b) {
+      b = document.createElement("div");
+      b.id = "pumekaProductsDebug";
+      b.style.cssText = `
+        position: fixed; top: 0; left: 0; right: 0; z-index: 99999;
+        background: ${type === "error" ? "#ff4d4d" : "#dfff00"};
+        color: ${type === "error" ? "#fff" : "#000"};
+        padding: 8px 12px; font-size: 12px; font-weight: 700;
+        font-family: -apple-system, sans-serif; text-align: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        white-space: pre-wrap; word-break: break-word;
+      `;
+      document.body.appendChild(b);
+    }
+    b.style.background = type === "error" ? "#ff4d4d" : "#dfff00";
+    b.style.color = type === "error" ? "#fff" : "#000";
+    b.textContent = msg;
+    clearTimeout(b._t);
+    b._t = setTimeout(() => { if (b.parentNode) b.parentNode.removeChild(b); }, 12000);
+  }
+
   /* -------------------- CSS INJECTION -------------------- */
   const style = document.createElement("style");
   style.id = "pumeka-ali-cards-css";
   style.textContent = `
-    .ali-price-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-    .ali-meta-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 4px;
-      font-size: 11px;
-      color: #7a7a7a;
-      letter-spacing: 0.2px;
-    }
+    .ali-price-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .ali-meta-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 11px; color: #7a7a7a; letter-spacing: 0.2px; }
     .ali-sold { font-weight: 600; }
     .ali-rating { color: #ffffff; font-weight: 700; }
-    .ali-old-price {
-      font-size: 11px;
-      color: #7a7a7a;
-      text-decoration: line-through;
-      font-weight: 500;
-    }
-    .ali-sale-line {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 4px;
-      font-size: 11px;
-    }
-    .ali-sale-tag {
-      background: #dfff00;
-      color: #000;
-      font-weight: 800;
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      letter-spacing: 0.3px;
-      text-transform: uppercase;
-    }
-    .ali-sale-pct-text {
-      color: #dfff00;
-      font-weight: 700;
-    }
-    .ali-delivery {
-      margin-top: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      color: #dfff00;
-      letter-spacing: 0.3px;
-    }
-    .ali-noimage {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      background: #1a1a1a;
-      color: #dfff00;
-      display: grid;
-      place-items: center;
-      font-size: 32px;
-      font-weight: 900;
-      border-radius: 12px;
-    }
-    .badge.badge-choice {
-      background: #dfff00;
-      color: #000;
-      font-weight: 800;
-    }
+    .ali-old-price { font-size: 11px; color: #7a7a7a; text-decoration: line-through; font-weight: 500; }
+    .ali-sale-line { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; }
+    .ali-sale-tag { background: #dfff00; color: #000; font-weight: 800; font-size: 10px; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.3px; text-transform: uppercase; }
+    .ali-sale-pct-text { color: #dfff00; font-weight: 700; }
+    .ali-delivery { margin-top: 6px; font-size: 11px; font-weight: 700; color: #dfff00; letter-spacing: 0.3px; }
+    .ali-noimage { width: 100%; aspect-ratio: 1 / 1; background: #1a1a1a; color: #dfff00; display: grid; place-items: center; font-size: 32px; font-weight: 900; border-radius: 12px; }
+    .badge.badge-choice { background: #dfff00; color: #000; font-weight: 800; }
   `;
   document.head.appendChild(style);
 
@@ -172,7 +137,6 @@
       </div>
     `;
 
-    /* Wishlist button — uses the page's wishlist() if available, else toast */
     const wishlistBtn = card.querySelector(".wishlist");
     if (typeof window.wishlist === "function") {
       wishlistBtn.addEventListener("click", function () { window.wishlist(this); });
@@ -194,45 +158,73 @@
 
   async function renderForCurrentPage() {
     const supabase = await waitForClient();
-    if (!supabase) { console.warn("[PumekaProducts] Supabase client not available."); return; }
+    if (!supabase) {
+      console.warn("[PumekaProducts] Supabase client not available.");
+      debugBanner("Debug: Supabase client missing", "error");
+      return;
+    }
 
     const grid = document.getElementById("productGrid");
-    if (!grid) { console.warn("[PumekaProducts] #productGrid not found."); return; }
+    if (!grid) {
+      console.warn("[PumekaProducts] #productGrid not found.");
+      debugBanner("Debug: #productGrid missing", "error");
+      return;
+    }
 
     const pageKey = currentPageKey();
-    console.log("[PumekaProducts] loading for", pageKey);
+    debugBanner("Debug: fetching for " + pageKey + " …", "info");
 
-    const { data, error } = await supabase
-      .from("products")
-      .select("*")
-      .eq("status", "published")
-      .contains("target_pages", [pageKey])
-      .order("featured", { ascending: false })
-      .order("created_at", { ascending: false });
+    try {
+      const { data, error } = await supabase
+        .from("products")
+        .select("*")
+        .eq("status", "published")
+        .order("created_at", { ascending: false });
 
-    if (error) { console.warn("[PumekaProducts] fetch error:", error.message); return; }
-    if (!data || data.length === 0) { console.log("[PumekaProducts] no products for this page."); return; }
+      if (error) {
+        console.warn("[PumekaProducts] fetch error:", error);
+        debugBanner("Debug error: " + (error.message || "unknown"), "error");
+        return;
+      }
 
-    console.log("[PumekaProducts] injecting", data.length, "product(s)");
+      const allPublished = data || [];
+      debugBanner("Debug: " + allPublished.length + " published products in DB", "info");
 
-    data.forEach((product) => grid.appendChild(buildCard(product)));
+      const matching = allPublished.filter(p =>
+        Array.isArray(p.target_pages) && p.target_pages.includes(pageKey)
+      );
 
-    if (typeof window.fixProductButtons === "function") {
-      window.fixProductButtons();
-    } else {
-      grid.querySelectorAll(".product .add-cart").forEach((btn) => {
-        if (btn.dataset.aliBound === "true") return;
-        btn.dataset.aliBound = "true";
-        btn.addEventListener("click", () => {
-          const card = btn.closest(".product");
-          const nameEl = card?.querySelector(".product-name");
-          const priceEl = card?.querySelector(".price");
-          if (!nameEl || !priceEl) return;
-          const name = nameEl.textContent.trim();
-          const price = Number(priceEl.textContent.replace(/[^0-9]/g, ""));
-          if (typeof window.addCart === "function") window.addCart(name, price);
+      if (matching.length === 0) {
+        console.log("[PumekaProducts] no products for this page.");
+        debugBanner("Debug: 0 match page " + pageKey + " (check Section in admin)", "info");
+        return;
+      }
+
+      matching.forEach((product) => grid.appendChild(buildCard(product)));
+
+      if (typeof window.fixProductButtons === "function") {
+        window.fixProductButtons();
+      } else {
+        grid.querySelectorAll(".product .add-cart").forEach((btn) => {
+          if (btn.dataset.aliBound === "true") return;
+          btn.dataset.aliBound = "true";
+          btn.addEventListener("click", () => {
+            const card = btn.closest(".product");
+            const nameEl = card?.querySelector(".product-name");
+            const priceEl = card?.querySelector(".price");
+            if (!nameEl || !priceEl) return;
+            const name = nameEl.textContent.trim();
+            const price = Number(priceEl.textContent.replace(/[^0-9]/g, ""));
+            if (typeof window.addCart === "function") window.addCart(name, price);
+          });
         });
-      });
+      }
+
+      debugBanner("✅ Loaded " + matching.length + " product(s) for " + pageKey, "info");
+
+    } catch (err) {
+      console.error("[PumekaProducts] exception:", err);
+      debugBanner("Debug exception: " + (err.message || err), "error");
     }
   }
 
