@@ -906,7 +906,109 @@
 /* =====================================================
    JAVASCRIPT LOGIC (SAME FOR BOTH PAGES)
 ===================================================== */
-const supabaseClient = window.shopNowSupabase;
+let supabaseClient = window.shopNowSupabase;
+    /* =====================================================
+   ACCOUNT / LOGIN SYSTEM
+===================================================== */
+
+function updateAccountUI(user) {
+    const authButton = document.getElementById("authButton");
+    const dropdown = document.getElementById("accountDropdown");
+    const displayName = document.getElementById("accountDisplayName");
+    const emailElement = document.getElementById("accountEmail");
+
+    if (!authButton || !dropdown) return;
+
+    if (user) {
+        const name =
+            user.user_metadata?.full_name ||
+            user.user_metadata?.name ||
+            user.email?.split("@")[0] ||
+            "My Account";
+
+        authButton.textContent = "👤 " + name;
+        authButton.href = "#";
+        authButton.setAttribute("aria-expanded", "false");
+
+        displayName.textContent = name;
+        emailElement.textContent = user.email || "";
+
+    } else {
+        authButton.textContent = "👤 Login / Sign Up";
+        authButton.href = "auth.html";
+        authButton.setAttribute("aria-expanded", "false");
+        dropdown.hidden = true;
+
+        displayName.textContent = "My Account";
+        emailElement.textContent = "";
+    }
+}
+
+async function initializeAccountSystem() {
+    const authButton = document.getElementById("authButton");
+    const dropdown = document.getElementById("accountDropdown");
+    const logoutButton = document.getElementById("accountLogout");
+
+    if (!supabaseClient || !authButton || !dropdown) {
+        console.error("Account system could not initialize.");
+        return;
+    }
+
+    const { data: { session }, error } =
+        await supabaseClient.auth.getSession();
+
+    if (error) console.error("Session error:", error);
+
+    updateAccountUI(session?.user || null);
+
+    authButton.addEventListener("click", function (event) {
+        if (authButton.href.includes("auth.html") && !dropdown.hidden) {
+            return;
+        }
+
+        if (authButton.textContent.includes("Login / Sign Up")) {
+            return;
+        }
+
+        event.preventDefault();
+
+        dropdown.hidden = !dropdown.hidden;
+
+        authButton.setAttribute(
+            "aria-expanded",
+            String(!dropdown.hidden)
+        );
+    });
+
+    document.addEventListener("click", function (event) {
+        const accountMenu = document.getElementById("accountMenu");
+
+        if (accountMenu && !accountMenu.contains(event.target)) {
+            dropdown.hidden = true;
+            authButton.setAttribute("aria-expanded", "false");
+        }
+    });
+
+    if (logoutButton) {
+        logoutButton.addEventListener("click", async function () {
+            const { error } = await supabaseClient.auth.signOut();
+
+            if (error) {
+                console.error("Logout error:", error);
+                toast("Logout failed. Please try again.");
+                return;
+            }
+
+            dropdown.hidden = true;
+            updateAccountUI(null);
+            toast("You have logged out successfully.");
+        });
+    }
+
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+        updateAccountUI(session?.user || null);
+    });
+            }
 const CART_STORAGE_KEY = "shopNowCart";
 let cart = loadCart();
 let cartSyncEnabled = false;
@@ -1153,14 +1255,23 @@ function filterProducts(category, button){
     if(button){ button.classList.add("active"); }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-    fixProductButtons(); 
-    updateCart(); 
-    setupCartSync();
+document.addEventListener("DOMContentLoaded", async () => {
+    fixProductButtons();
+    updateCart();
     preloadOtherPageProducts();
-    
+
     const searchInput = document.getElementById("search");
-    if(searchInput){ searchInput.addEventListener("input", searchProducts); }
+
+    if (searchInput) {
+        searchInput.addEventListener("input", searchProducts);
+    }
+
+    if (supabaseClient) {
+        await initializeAccountSystem();
+        setupCartSync();
+    } else {
+        console.error("Supabase client not found. Check auth-state.js");
+    }
 });
 </script>
 
