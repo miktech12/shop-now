@@ -1,57 +1,72 @@
-<!DOCTYPE html><html lang="en">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="/pumekalogo.png">
 <title>PUMEKA | Fashion</title>
-<link rel="stylesheet" href="FASIONCSS.css"><style>
+<link rel="stylesheet" href="FASIONCSS.css">
+<style>
 .account-dropdown[hidden] {
     display: none !important;
 }
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="auth-state.js" defer></script><script src="pumeka-supabase-products.js?v=7" defer></script><link rel="stylesheet" href="pumeka-search.css">
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="auth-state.js" defer></script>
+<script src="pumeka-supabase-products.js?v=7" defer></script>
+<link rel="stylesheet" href="pumeka-search.css">
 <script src="pumeka-search.js?v=2" defer></script>
-</head><body><header class="header">
+</head>
+<body>
+
+<header class="header">
     <div class="header-inner">
-        <a href="index.html" class="logo"><span>P</span> PUMEKA</a>    <div class="search-box">
-        <input type="text" id="search" placeholder="Search fashion..." autocomplete="off">
-    </div>
+        <a href="index.html" class="logo"><span>P</span> PUMEKA</a>
 
-    <div class="header-actions">
-        <button type="button" class="wishlist-btn" onclick="toast('Wishlist coming soon ❤️')">❤️</button>
+        <div class="search-box">
+            <input type="text" id="search" placeholder="Search fashion..." autocomplete="off">
+        </div>
 
-        <button type="button" class="cart-btn" onclick="openCart()">
-            🛒 <span id="cartCount" class="cart-badge">0</span>
-        </button>
+        <div class="header-actions">
+            <button type="button" class="wishlist-btn" onclick="toast('Wishlist coming soon ❤️')">❤️</button>
 
-        <div class="account-menu" id="accountMenu">
-            <a href="auth.html" id="authButton" class="auth-btn"
-               aria-expanded="false" aria-controls="accountDropdown">
-                👤 Login / Sign Up
-            </a>
+            <button type="button" class="cart-btn" onclick="openCart()">
+                🛒 <span id="cartCount" class="cart-badge">0</span>
+            </button>
 
-            <div class="account-dropdown" id="accountDropdown" hidden>
-                <div class="account-dropdown-header">
-                    <strong id="accountDisplayName">My Account</strong>
-                    <small id="accountEmail"></small>
+            <div class="account-menu" id="accountMenu">
+                <a href="auth.html" id="authButton" class="auth-btn"
+                   aria-expanded="false" aria-controls="accountDropdown">
+                    👤 Login / Sign Up
+                </a>
+
+                <div class="account-dropdown" id="accountDropdown" hidden>
+                    <div class="account-dropdown-header">
+                        <strong id="accountDisplayName">My Account</strong>
+                        <small id="accountEmail"></small>
+                    </div>
+
+                    <button type="button" id="accountLogout">↪ Log Out</button>
                 </div>
-
-                <button type="button" id="accountLogout">↪ Log Out</button>
             </div>
         </div>
     </div>
-</div>
+</header>
 
-</header><section class="hero">
+<section class="hero">
     <div class="hero-content">
         <span class="hero-tag">PUMEKA / FASHION</span>
         <h1>STYLE<br>STARTS HERE.</h1>
         <p>Discover trendy fashion, stylish outfits and everyday essentials.</p>
         <a href="#products" class="hero-btn">SHOP FASHION →</a>
-    </div><div class="hero-visual">
-    <div class="electronics-circle">👗</div>
-</div>
+    </div>
 
-</section><section class="categories-section">
+    <div class="hero-visual">
+        <div class="electronics-circle">👗</div>
+    </div>
+</section>
+
+<section class="categories-section">
     <div class="categories">
         <button type="button" class="category-btn active" onclick="filterProducts('all', this)">ALL FASHION</button>
         <button type="button" class="category-btn" onclick="filterProducts('dresses', this)">DRESSES</button>
@@ -61,47 +76,57 @@
         <button type="button" class="category-btn" onclick="filterProducts('shoes', this)">SHOES</button>
         <button type="button" class="category-btn" onclick="filterProducts('others', this)">OTHERS</button>
     </div>
-</section><main class="products-section" id="products">
+</section>
+
+<main class="products-section" id="products">
     <div class="section-heading">
         <div>
             <span class="section-tag">PUMEKA</span>
             <h2>Fashion Collection</h2>
         </div>
-    </div><div class="product-grid" id="productGrid"></div>
+    </div>
 
-</main><aside class="cart" id="cart">
+    <div class="product-grid" id="productGrid"></div>
+</main>
+
+<aside class="cart" id="cart">
     <div class="cart-header">
         <h2>Your Cart 🛒</h2>
         <button type="button" onclick="closeCart()">×</button>
-    </div><div class="cart-items" id="cartItems">
-    <div class="empty-cart">Your cart is empty 🛒</div>
-</div>
-
-<div class="checkout-form" id="checkoutForm">
-    <h3>Delivery Details 📦</h3>
-    <input type="text" id="customerName" placeholder="Full Name *" autocomplete="name">
-    <input type="tel" id="customerPhone" placeholder="Phone Number *" autocomplete="tel">
-    <input type="tel" id="customerWhatsapp" placeholder="WhatsApp Number" autocomplete="tel">
-    <input type="text" id="deliveryLocation" placeholder="Delivery Location *" autocomplete="street-address">
-    <textarea id="orderNotes" placeholder="Additional instructions (optional)" rows="3"></textarea>
-</div>
-
-<div class="cart-footer">
-    <div class="total">
-        <span>Total</span>
-        <strong id="cartTotal">UGX 0</strong>
     </div>
 
-    <button type="button" class="checkout checkout-supabase" id="placeOrderButton" onclick="placeOrderSupabase()">🛒 PLACE ORDER</button>
-    <button type="button" class="checkout checkout-whatsapp" onclick="placeOrderWhatsApp()">📱 ORDER VIA WHATSAPP</button>
-</div>
+    <div class="cart-items" id="cartItems">
+        <div class="empty-cart">Your cart is empty 🛒</div>
+    </div>
 
-</aside><nav class="bottom-nav">
+    <div class="checkout-form" id="checkoutForm">
+        <h3>Delivery Details 📦</h3>
+        <input type="text" id="customerName" placeholder="Full Name *" autocomplete="name">
+        <input type="tel" id="customerPhone" placeholder="Phone Number *" autocomplete="tel">
+        <input type="tel" id="customerWhatsapp" placeholder="WhatsApp Number" autocomplete="tel">
+        <input type="text" id="deliveryLocation" placeholder="Delivery Location *" autocomplete="street-address">
+        <textarea id="orderNotes" placeholder="Additional instructions (optional)" rows="3"></textarea>
+    </div>
+
+    <div class="cart-footer">
+        <div class="total">
+            <span>Total</span>
+            <strong id="cartTotal">UGX 0</strong>
+        </div>
+
+        <button type="button" class="checkout checkout-supabase" id="placeOrderButton" onclick="placeOrderSupabase()">🛒 PLACE ORDER</button>
+        <button type="button" class="checkout checkout-whatsapp" onclick="placeOrderWhatsApp()">📱 ORDER VIA WHATSAPP</button>
+    </div>
+</aside>
+
+<nav class="bottom-nav">
     <a href="index.html">🏠 <span>Home</span></a>
     <a href="#products">👗 <span>Fashion</span></a>
     <button type="button" onclick="openCart()">🛒 <span>Cart</span></button>
     <a href="auth.html">👤 <span>Account</span></a>
-</nav><script>
+</nav>
+
+<script>
 
 /* =====================================================
    SHARED SUPABASE CLIENT
@@ -298,7 +323,11 @@ function mergeCarts(a, b) {
         const existing = map.get(item.name);
 
         if (existing) {
-            existing.quantity += item.quantity || 1;
+            // Keep the higher quantity instead of adding them together.
+            // The same item is often in both the phone cart and the account cart,
+            // so adding them doubled the cart every time the page loaded.
+            existing.quantity = Math.max(existing.quantity, item.quantity || 1);
+
             if (item.product_id && !existing.product_id) {
                 existing.product_id = item.product_id;
             }
@@ -838,5 +867,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 });
 
-</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4bc70e2c01a94c73b74392e4234840661791215815920" integrity="sha512-L0ha0OXavK/8okipN9F8BtP84dg9DUhPERbBXzwI6dgTA55d2+yweo3pn5CSFYs45/r8md2+xvUPtTdvTNRfjA==" data-cf-beacon='{"version":"2024.11.0","token":"e2c107eadc6e41499302b0ff665a0dfc","r":1,"spa":2}' crossorigin="anonymous"></script></body>
+</script>
+
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4bc70e2c01a94c73b74392e4234840661791215815920" integrity="sha512-L0ha0OXavK/8okipN9F8BtP84dg9DUhPERbBXzwI6dgTA55d2+yweo3pn5CSFYs45/r8md2+xvUPtTdvTNRfjA==" data-cf-beacon='{"version":"2024.11.0","token":"e2c107eadc6e41499302b0ff665a0dfc","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
