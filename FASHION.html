@@ -1,63 +1,57 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="/pumekalogo.png">
 <title>PUMEKA | Fashion</title>
-<link rel="stylesheet" href="FASIONCSS.css">
-
-<!-- DEFERRED SCRIPTS FOR FASTER LOAD -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="auth-state.js" defer></script>
-<script src="pumeka-supabase-products.js?v=7" defer></script>
-
-<link rel="stylesheet" href="pumeka-search.css">
+<link rel="stylesheet" href="FASIONCSS.css"><style>
+.account-dropdown[hidden] {
+    display: none !important;
+}
+</style><!-- DEFERRED SCRIPTS FOR FASTER LOAD --><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="auth-state.js" defer></script><script src="pumeka-supabase-products.js?v=7" defer></script><link rel="stylesheet" href="pumeka-search.css">
 <script src="pumeka-search.js?v=2" defer></script>
-</head>
-
-<body>
-
-<header class="header">
+</head><body><header class="header">
     <div class="header-inner">
-        <a href="index.html" class="logo"><span>P</span> PUMEKA</a>
-        <div class="search-box">
-            <input type="text" id="search" placeholder="Search fashion..." autocomplete="off">
-        </div>
-        <div class="header-actions">
-            <button type="button" class="wishlist-btn" onclick="toast('Wishlist coming soon ❤️')">❤️</button>
-            <button type="button" class="cart-btn" onclick="openCart()">
-                🛒 <span id="cartCount" class="cart-badge">0</span>
-            </button>
-            <div class="account-menu" id="accountMenu">
-                <a href="auth.html" id="authButton" class="auth-btn" aria-expanded="false" aria-controls="accountDropdown">
-                    👤 Login / Sign Up
-                </a>
-                <div class="account-dropdown" id="accountDropdown" hidden>
-                    <div class="account-dropdown-header">
-                        <strong id="accountDisplayName">My Account</strong>
-                        <small id="accountEmail"></small>
-                    </div>
-                    <button type="button" id="accountLogout">↪ Log Out</button>
+        <a href="index.html" class="logo"><span>P</span> PUMEKA</a>    <div class="search-box">
+        <input type="text" id="search" placeholder="Search fashion..." autocomplete="off">
+    </div>
+
+    <div class="header-actions">
+        <button type="button" class="wishlist-btn" onclick="toast('Wishlist coming soon ❤️')">❤️</button>
+
+        <button type="button" class="cart-btn" onclick="openCart()">
+            🛒 <span id="cartCount" class="cart-badge">0</span>
+        </button>
+
+        <div class="account-menu" id="accountMenu">
+            <a href="auth.html" id="authButton" class="auth-btn"
+               aria-expanded="false" aria-controls="accountDropdown">
+                👤 Login / Sign Up
+            </a>
+
+            <div class="account-dropdown" id="accountDropdown" hidden>
+                <div class="account-dropdown-header">
+                    <strong id="accountDisplayName">My Account</strong>
+                    <small id="accountEmail"></small>
                 </div>
+
+                <button type="button" id="accountLogout">↪ Log Out</button>
             </div>
         </div>
     </div>
-</header>
+</div>
 
-<section class="hero">
+</header><section class="hero">
     <div class="hero-content">
         <span class="hero-tag">PUMEKA / FASHION</span>
         <h1>STYLE<br>STARTS HERE.</h1>
         <p>Discover trendy fashion, stylish outfits and everyday essentials.</p>
         <a href="#products" class="hero-btn">SHOP FASHION →</a>
-    </div>
-    <div class="hero-visual">
-        <div class="electronics-circle">👗</div>
-    </div>
-</section>
+    </div><div class="hero-visual">
+    <div class="electronics-circle">👗</div>
+</div>
 
-<section class="categories-section">
+</section><section class="categories-section">
     <div class="categories">
         <button type="button" class="category-btn active" onclick="filterProducts('all', this)">ALL FASHION</button>
         <button type="button" class="category-btn" onclick="filterProducts('dresses', this)">DRESSES</button>
@@ -67,58 +61,188 @@
         <button type="button" class="category-btn" onclick="filterProducts('shoes', this)">SHOES</button>
         <button type="button" class="category-btn" onclick="filterProducts('others', this)">OTHERS</button>
     </div>
-</section>
-
-<main class="products-section" id="products">
+</section><main class="products-section" id="products">
     <div class="section-heading">
         <div>
             <span class="section-tag">PUMEKA</span>
             <h2>Fashion Collection</h2>
         </div>
-    </div>
+    </div><!-- Empty grid — admin products are injected here automatically -->
+<div class="product-grid" id="productGrid"></div>
 
-    <!-- Empty grid — admin products are injected here automatically -->
-    <div class="product-grid" id="productGrid"></div>
-</main>
-
-<aside class="cart" id="cart">
+</main><aside class="cart" id="cart">
     <div class="cart-header">
         <h2>Your Cart 🛒</h2>
         <button type="button" onclick="closeCart()">×</button>
-    </div>
-    <div class="cart-items" id="cartItems">
-        <div class="empty-cart">Your cart is empty 🛒</div>
-    </div>
-    <div class="checkout-form" id="checkoutForm">
-        <h3>Delivery Details 📦</h3>
-        <input type="text" id="customerName" placeholder="Full Name *" autocomplete="name">
-        <input type="tel" id="customerPhone" placeholder="Phone Number *" autocomplete="tel">
-        <input type="tel" id="customerWhatsapp" placeholder="WhatsApp Number" autocomplete="tel">
-        <input type="text" id="deliveryLocation" placeholder="Delivery Location *" autocomplete="street-address">
-        <textarea id="orderNotes" placeholder="Additional instructions (optional)" rows="3"></textarea>
-    </div>
-    <div class="cart-footer">
-        <div class="total">
-            <span>Total</span>
-            <strong id="cartTotal">UGX 0</strong>
-        </div>
-        <button type="button" class="checkout checkout-supabase" id="placeOrderButton" onclick="placeOrderSupabase()">🛒 PLACE ORDER</button>
-        <button type="button" class="checkout checkout-whatsapp" onclick="placeOrderWhatsApp()">📱 ORDER VIA WHATSAPP</button>
-    </div>
-</aside>
+    </div><div class="cart-items" id="cartItems">
+    <div class="empty-cart">Your cart is empty 🛒</div>
+</div>
 
-<nav class="bottom-nav">
+<div class="checkout-form" id="checkoutForm">
+    <h3>Delivery Details 📦</h3>
+    <input type="text" id="customerName" placeholder="Full Name *" autocomplete="name">
+    <input type="tel" id="customerPhone" placeholder="Phone Number *" autocomplete="tel">
+    <input type="tel" id="customerWhatsapp" placeholder="WhatsApp Number" autocomplete="tel">
+    <input type="text" id="deliveryLocation" placeholder="Delivery Location *" autocomplete="street-address">
+    <textarea id="orderNotes" placeholder="Additional instructions (optional)" rows="3"></textarea>
+</div>
+
+<div class="cart-footer">
+    <div class="total">
+        <span>Total</span>
+        <strong id="cartTotal">UGX 0</strong>
+    </div>
+
+    <button type="button" class="checkout checkout-supabase" id="placeOrderButton" onclick="placeOrderSupabase()">🛒 PLACE ORDER</button>
+    <button type="button" class="checkout checkout-whatsapp" onclick="placeOrderWhatsApp()">📱 ORDER VIA WHATSAPP</button>
+</div>
+
+</aside><nav class="bottom-nav">
     <a href="index.html">🏠 <span>Home</span></a>
     <a href="#products">👗 <span>Fashion</span></a>
     <button type="button" onclick="openCart()">🛒 <span>Cart</span></button>
     <a href="auth.html">👤 <span>Account</span></a>
-</nav>
-
-<script>
+</nav><script>
 /* =====================================================
    SHARED SUPABASE CLIENT
 ===================================================== */
 const supabaseClient = window.shopNowSupabase;
+
+
+/* =====================================================
+   CUSTOMER ACCOUNT / LOGIN SYSTEM
+===================================================== */
+
+function updateAccountUI(user) {
+    const authButton = document.getElementById("authButton");
+    const dropdown = document.getElementById("accountDropdown");
+    const displayName = document.getElementById("accountDisplayName");
+    const emailElement = document.getElementById("accountEmail");
+
+    if (!authButton || !dropdown) return;
+
+    if (user) {
+        const name =
+            user.user_metadata?.full_name ||
+            user.user_metadata?.name ||
+            user.email?.split("@")[0] ||
+            "My Account";
+
+        authButton.textContent = "👤 My Account";
+        authButton.href = "#";
+        authButton.setAttribute("aria-expanded", "false");
+
+        if (displayName) {
+            displayName.textContent = name;
+        }
+
+        if (emailElement) {
+            emailElement.textContent = user.email || "";
+        }
+    } else {
+        authButton.textContent = "👤 Login / Sign Up";
+        authButton.href = "auth.html";
+        authButton.setAttribute("aria-expanded", "false");
+
+        if (displayName) {
+            displayName.textContent = "My Account";
+        }
+
+        if (emailElement) {
+            emailElement.textContent = "";
+        }
+
+        dropdown.hidden = true;
+    }
+}
+
+
+function toggleAccountDropdown() {
+    const authButton = document.getElementById("authButton");
+    const dropdown = document.getElementById("accountDropdown");
+
+    if (!authButton || !dropdown) return;
+
+    if (dropdown.hidden) {
+        dropdown.hidden = false;
+        authButton.setAttribute("aria-expanded", "true");
+    } else {
+        dropdown.hidden = true;
+        authButton.setAttribute("aria-expanded", "false");
+    }
+}
+
+
+async function initializeAccountSystem() {
+    const authButton = document.getElementById("authButton");
+    const dropdown = document.getElementById("accountDropdown");
+    const logoutButton = document.getElementById("accountLogout");
+
+    if (!supabaseClient) {
+        console.error("[PUMEKA] Supabase client is not available.");
+        return;
+    }
+
+    if (!authButton || !dropdown) return;
+
+    // Check the customer's existing login session.
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) {
+        console.error("[PUMEKA] Session check failed:", error);
+    }
+
+    updateAccountUI(data?.session?.user || null);
+
+    // Handle login/logout button clicks.
+    authButton.addEventListener("click", function(event) {
+        if (authButton.href.endsWith("auth.html")) {
+            return;
+        }
+
+        event.preventDefault();
+        toggleAccountDropdown();
+    });
+
+    // Close dropdown when clicking outside the account menu.
+    document.addEventListener("click", function(event) {
+        const accountMenu = document.getElementById("accountMenu");
+
+        if (accountMenu && !accountMenu.contains(event.target)) {
+            dropdown.hidden = true;
+            authButton.setAttribute("aria-expanded", "false");
+        }
+    });
+
+    // Logout customer.
+    if (logoutButton) {
+        logoutButton.addEventListener("click", async function() {
+            logoutButton.disabled = true;
+            logoutButton.textContent = "Logging out...";
+
+            const { error } = await supabaseClient.auth.signOut();
+
+            logoutButton.disabled = false;
+            logoutButton.textContent = "↪ Log Out";
+
+            if (error) {
+                console.error("[PUMEKA] Logout failed:", error);
+                toast("Could not log out. Please try again.");
+                return;
+            }
+
+            dropdown.hidden = true;
+            updateAccountUI(null);
+            toast("You have logged out successfully.");
+        });
+    }
+
+    // Automatically update account UI when authentication changes.
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+        updateAccountUI(session?.user || null);
+    });
+}
+
 
 /* =====================================================
    CART STORAGE
@@ -134,6 +258,7 @@ function loadCart() {
     try {
         const raw = localStorage.getItem(CART_STORAGE_KEY);
         if (!raw) return [];
+
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed)) return [];
 
@@ -164,15 +289,21 @@ function saveCart() {
     }
 }
 
-function mergeCarts(a, b){
+function mergeCarts(a, b) {
     const map = new Map();
+
     [...a, ...b].forEach(item => {
-        if(!item || !item.name) return;
+        if (!item || !item.name) return;
+
         const existing = map.get(item.name);
-        if(existing){
+
+        if (existing) {
             existing.quantity += item.quantity || 1;
-            if(item.product_id && !existing.product_id) existing.product_id = item.product_id;
-        }else{
+
+            if (item.product_id && !existing.product_id) {
+                existing.product_id = item.product_id;
+            }
+        } else {
             map.set(item.name, {
                 name: item.name,
                 price: item.price,
@@ -181,26 +312,32 @@ function mergeCarts(a, b){
             });
         }
     });
+
     return Array.from(map.values());
 }
 
-async function loadRemoteCart(){
-    if(!currentCartUserId) return [];
+async function loadRemoteCart() {
+    if (!currentCartUserId) return [];
+
     const { data, error } = await supabaseClient
         .from("carts")
         .select("items")
         .eq("user_id", currentCartUserId)
         .maybeSingle();
-    if(error){
+
+    if (error) {
         console.warn("[PUMEKA] Could not load remote cart:", error);
         return [];
     }
+
     return Array.isArray(data?.items) ? data.items : [];
 }
 
-function saveCartToSupabase(){
-    if(!cartSyncEnabled || !currentCartUserId) return;
+function saveCartToSupabase() {
+    if (!cartSyncEnabled || !currentCartUserId) return;
+
     clearTimeout(cartSyncTimer);
+
     cartSyncTimer = setTimeout(async () => {
         const { error } = await supabaseClient
             .from("carts")
@@ -212,47 +349,55 @@ function saveCartToSupabase(){
                 },
                 { onConflict: "user_id" }
             );
-        if(error){
+
+        if (error) {
             console.warn("[PUMEKA] Cart sync failed:", error);
         }
     }, 500);
 }
 
-async function clearRemoteCart(){
-    if(!currentCartUserId) return;
+async function clearRemoteCart() {
+    if (!currentCartUserId) return;
+
     const { error } = await supabaseClient
         .from("carts")
         .delete()
         .eq("user_id", currentCartUserId);
-    if(error){
+
+    if (error) {
         console.warn("[PUMEKA] Could not clear remote cart:", error);
     }
 }
 
-async function syncCartOnLogin(){
-    const localCart  = [...cart];
+async function syncCartOnLogin() {
+    const localCart = [...cart];
     const remoteCart = await loadRemoteCart();
+
     cart = mergeCarts(localCart, remoteCart);
     updateCart();
 }
 
-function setupCartSync(){
+function setupCartSync() {
     supabaseClient.auth.onAuthStateChange(
         async (event, session) => {
-            if(session?.user){
+            if (session?.user) {
                 const userId = session.user.id;
-                if(userId !== currentCartUserId){
+
+                if (userId !== currentCartUserId) {
                     currentCartUserId = userId;
-                    cartSyncEnabled    = true;
+                    cartSyncEnabled = true;
                     await syncCartOnLogin();
-                }else{
+                } else {
                     cartSyncEnabled = true;
                 }
+
                 return;
             }
-            cartSyncEnabled   = false;
+
+            cartSyncEnabled = false;
             currentCartUserId = null;
-            if(event === "SIGNED_OUT"){
+
+            if (event === "SIGNED_OUT") {
                 cart = [];
                 localStorage.removeItem(CART_STORAGE_KEY);
                 updateCart();
@@ -261,57 +406,71 @@ function setupCartSync(){
     );
 }
 
-function addCartFromProduct(button){
+function addCartFromProduct(button) {
     const product = button.closest(".product");
-    if(!product){
+
+    if (!product) {
         toast("Product could not be added ❌");
         return;
     }
+
     const nameElement = product.querySelector(".product-name");
     const priceElement = product.querySelector(".price");
-    if(!nameElement || !priceElement){
+
+    if (!nameElement || !priceElement) {
         toast("Product information missing ❌");
         return;
     }
+
     const name = nameElement.textContent.trim();
     const price = Number(priceElement.textContent.replace(/[^0-9]/g, ""));
-    if(!name || !price){
+
+    if (!name || !price) {
         toast("Invalid product information ❌");
         return;
     }
+
     const productId = product.getAttribute("data-product-id") || null;
     addCart(name, price, productId);
 }
 
-function addCart(name, price, productId = null){
+function addCart(name, price, productId = null) {
     const existing = cart.find(item => item.name === name);
-    if(existing){
+
+    if (existing) {
         existing.quantity++;
-        if(productId && !existing.product_id) existing.product_id = productId;
-    }else{
+
+        if (productId && !existing.product_id) {
+            existing.product_id = productId;
+        }
+    } else {
         cart.push({ name, price, quantity: 1, product_id: productId });
     }
+
     updateCart();
     toast(name + " added to cart 🛒");
 }
 
-function updateCart(){
+function updateCart() {
     const count = cart.reduce((total, item) => total + item.quantity, 0);
     const cartCount = document.getElementById("cartCount");
-    if(cartCount){
+
+    if (cartCount) {
         cartCount.textContent = count;
     }
+
     saveCart();
     saveCartToSupabase();
     renderCart();
 }
 
-function renderCart(){
+function renderCart() {
     const container = document.getElementById("cartItems");
     const totalElement = document.getElementById("cartTotal");
-    if(!container || !totalElement) return;
 
-    if(cart.length === 0){
+    if (!container || !totalElement) return;
+
+    if (cart.length === 0) {
         container.innerHTML = `<div class="empty-cart">Your cart is empty 🛒</div>`;
         totalElement.textContent = "UGX 0";
         return;
@@ -343,68 +502,91 @@ function renderCart(){
     totalElement.textContent = "UGX " + total.toLocaleString();
 }
 
-function increaseQuantity(index){
-    if(!cart[index]) return;
+function increaseQuantity(index) {
+    if (!cart[index]) return;
+
     cart[index].quantity++;
     updateCart();
 }
 
-function decreaseQuantity(index){
-    if(!cart[index]) return;
+function decreaseQuantity(index) {
+    if (!cart[index]) return;
+
     cart[index].quantity--;
-    if(cart[index].quantity <= 0){
+
+    if (cart[index].quantity <= 0) {
         cart.splice(index, 1);
     }
+
     updateCart();
 }
 
-function removeItem(index){
-    if(!cart[index]) return;
+function removeItem(index) {
+    if (!cart[index]) return;
+
     const removed = cart[index].name;
     cart.splice(index, 1);
+
     updateCart();
     toast(removed + " removed");
 }
 
-function openCart(){
+function openCart() {
     const cartElement = document.getElementById("cart");
-    if(cartElement){ cartElement.classList.add("open"); }
+
+    if (cartElement) {
+        cartElement.classList.add("open");
+    }
 }
 
-function closeCart(){
+function closeCart() {
     const cartElement = document.getElementById("cart");
-    if(cartElement){ cartElement.classList.remove("open"); }
+
+    if (cartElement) {
+        cartElement.classList.remove("open");
+    }
 }
 
-function clearCartAndForm(){
+function clearCartAndForm() {
     cart = [];
     localStorage.removeItem(CART_STORAGE_KEY);
+
     updateCart();
-    ["customerName","customerPhone","customerWhatsapp","deliveryLocation","orderNotes"].forEach(id => {
+
+    ["customerName", "customerPhone", "customerWhatsapp", "deliveryLocation", "orderNotes"].forEach(id => {
         const el = document.getElementById(id);
-        if(el) el.value = "";
+        if (el) el.value = "";
     });
+
     clearRemoteCart();
 }
 
-async function placeOrderSupabase(){
-    if(cart.length === 0){
+async function placeOrderSupabase() {
+    if (cart.length === 0) {
         toast("Your cart is empty 🛒");
         return;
     }
 
     const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
 
-    if(sessionError){
+    if (sessionError) {
         console.error(sessionError);
         toast("Could not check login status ❌");
         return;
     }
 
-    if(!session){
+    if (!session) {
         toast("Please login before ordering 🔐");
-        sessionStorage.setItem("shopNowReturnTo", window.location.pathname.split("/").pop() || "index.html");
-        setTimeout(() => { window.location.href = "auth.html"; }, 1000);
+
+        sessionStorage.setItem(
+            "shopNowReturnTo",
+            window.location.pathname.split("/").pop() || "index.html"
+        );
+
+        setTimeout(() => {
+            window.location.href = "auth.html";
+        }, 1000);
+
         return;
     }
 
@@ -414,15 +596,29 @@ async function placeOrderSupabase(){
     const deliveryLocation = (document.getElementById("deliveryLocation")?.value || "").trim();
     const orderNotes = (document.getElementById("orderNotes")?.value || "").trim();
 
-    if(!customerName){ toast("Enter your full name 👤"); return; }
-    if(!customerPhone){ toast("Enter your phone number 📞"); return; }
-    if(!deliveryLocation){ toast("Enter your delivery location 📍"); return; }
+    if (!customerName) {
+        toast("Enter your full name 👤");
+        return;
+    }
+
+    if (!customerPhone) {
+        toast("Enter your phone number 📞");
+        return;
+    }
+
+    if (!deliveryLocation) {
+        toast("Enter your delivery location 📍");
+        return;
+    }
 
     let total = 0;
-    cart.forEach(item => { total += item.price * item.quantity; });
+    cart.forEach(item => {
+        total += item.price * item.quantity;
+    });
 
     const orderButton = document.getElementById("placeOrderButton");
-    if(orderButton){
+
+    if (orderButton) {
         orderButton.disabled = true;
         orderButton.textContent = "Placing Order...";
     }
@@ -450,34 +646,44 @@ async function placeOrderSupabase(){
         .select()
         .single();
 
-    if(error){
+    if (error) {
         console.error("ORDER ERROR:", error);
         toast("Order failed. Please try again ❌");
-        if(orderButton){
+
+        if (orderButton) {
             orderButton.disabled = false;
             orderButton.textContent = "🛒 PLACE ORDER";
         }
+
         return;
     }
 
     const orderNumber = data.order_number;
+
     clearCartAndForm();
-    if(orderButton){
+
+    if (orderButton) {
         orderButton.disabled = false;
         orderButton.textContent = "🛒 PLACE ORDER";
     }
+
     closeCart();
 
     setTimeout(() => {
-        alert("ORDER PLACED SUCCESSFULLY 🎉\n\nOrder Number: #" + orderNumber + "\n\nThank you for shopping with PUMEKA.");
+        alert(
+            "ORDER PLACED SUCCESSFULLY 🎉\n\nOrder Number: #" +
+            orderNumber +
+            "\n\nThank you for shopping with PUMEKA."
+        );
     }, 200);
 }
 
-function placeOrderWhatsApp(){
-    if(cart.length === 0){
+function placeOrderWhatsApp() {
+    if (cart.length === 0) {
         toast("Your cart is empty 🛒");
         return;
     }
+
     const phone = "256709568326";
     const name = (document.getElementById("customerName")?.value || "").trim();
     const customerPhone = (document.getElementById("customerPhone")?.value || "").trim();
@@ -486,55 +692,72 @@ function placeOrderWhatsApp(){
 
     let message = "Hello PUMEKA 👋\n\nI would like to order:\n";
     let total = 0;
+
     cart.forEach(item => {
         const subtotal = item.price * item.quantity;
         total += subtotal;
-        message += "\n• " + item.name + " × " + item.quantity + " — UGX " + subtotal.toLocaleString();
+
+        message += "\n• " + item.name + " × " + item.quantity +
+            " — UGX " + subtotal.toLocaleString();
     });
+
     message += "\n\nTotal: UGX " + total.toLocaleString();
 
-    if(name || customerPhone || location || notes){
+    if (name || customerPhone || location || notes) {
         message += "\n\n--- Delivery Details ---";
-        if(name) message += "\nName: " + name;
-        if(customerPhone) message += "\nPhone: " + customerPhone;
-        if(location) message += "\nLocation: " + location;
-        if(notes) message += "\nNotes: " + notes;
+
+        if (name) message += "\nName: " + name;
+        if (customerPhone) message += "\nPhone: " + customerPhone;
+        if (location) message += "\nLocation: " + location;
+        if (notes) message += "\nNotes: " + notes;
     }
 
     const whatsapp = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+
     window.open(whatsapp, "_blank");
+
     clearCartAndForm();
     toast("WhatsApp opened 📱");
     closeCart();
 }
 
-function fixProductButtons(){
+function fixProductButtons() {
     const products = document.querySelectorAll(".product");
+
     products.forEach(product => {
         const button = product.querySelector(".add-cart");
-        if(!button || button.dataset.bound === "true") return;
+
+        if (!button || button.dataset.bound === "true") return;
+
         button.dataset.bound = "true";
-        button.addEventListener("click", function(){
+
+        button.addEventListener("click", function() {
             addCartFromProduct(this);
         });
     });
 }
 
-function searchProducts(){
+function searchProducts() {
     const searchInput = document.getElementById("search");
-    if(!searchInput) return;
+
+    if (!searchInput) return;
+
     const searchTerm = searchInput.value.toLowerCase().trim();
     const products = document.querySelectorAll(".product");
+
     products.forEach(product => {
         const name = product.querySelector(".product-name")?.textContent.toLowerCase() || "";
         const category = product.querySelector(".product-category")?.textContent.toLowerCase() || "";
+
         const matches = name.includes(searchTerm) || category.includes(searchTerm);
+
         product.style.display = !searchTerm || matches ? "" : "none";
     });
 }
 
-function filterProducts(category, button){
+function filterProducts(category, button) {
     const searchInput = document.getElementById("search");
+
     if (searchInput) searchInput.value = "";
 
     const products = document.querySelectorAll(".product");
@@ -542,9 +765,10 @@ function filterProducts(category, button){
 
     products.forEach(product => {
         const productCategory = product.dataset.category || "";
-        if(selected === "all" || productCategory === selected){
+
+        if (selected === "all" || productCategory === selected) {
             product.style.display = "";
-        }else{
+        } else {
             product.style.display = "none";
         }
     });
@@ -552,26 +776,33 @@ function filterProducts(category, button){
     document.querySelectorAll(".category-btn").forEach(btn => {
         btn.classList.remove("active");
     });
-    if(button){ button.classList.add("active"); }
+
+    if (button) {
+        button.classList.add("active");
+    }
 }
 
-function toast(message){
+function toast(message) {
     let toastElement = document.getElementById("shopNowToast");
-    if(!toastElement){
+
+    if (!toastElement) {
         toastElement = document.createElement("div");
         toastElement.id = "shopNowToast";
         toastElement.className = "toast";
         document.body.appendChild(toastElement);
     }
+
     toastElement.textContent = message;
     toastElement.classList.add("show");
+
     clearTimeout(window.shopNowToastTimer);
+
     window.shopNowToastTimer = setTimeout(() => {
         toastElement.classList.remove("show");
     }, 2500);
 }
 
-function escapeHTML(value){
+function escapeHTML(value) {
     return String(value)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -580,18 +811,23 @@ function escapeHTML(value){
         .replace(/'/g, "&#039;");
 }
 
+
+/* =====================================================
+   INITIALIZE PAGE
+===================================================== */
+
 document.addEventListener("DOMContentLoaded", () => {
+    initializeAccountSystem();
+
     fixProductButtons();
     updateCart();
     setupCartSync();
 
     const searchInput = document.getElementById("search");
-    if(searchInput){
+
+    if (searchInput) {
         searchInput.addEventListener("input", searchProducts);
     }
 });
-</script>
-
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4bc70e2c01a94c73b74392e4234840661791215815920" integrity="sha512-L0ha0OXavK/8okipN9F8BtP84dg9DUhPERbBXzwI6dgTA55d2+yweo3pn5CSFYs45/r8md2+xvUPtTdvTNRfjA==" data-cf-beacon='{"version":"2024.11.0","token":"e2c107eadc6e41499302b0ff665a0dfc","r":1,"spa":2}' crossorigin="anonymous"></script>
-</body>
+</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4bc70e2c01a94c73b74392e4234840661791215815920" integrity="sha512-L0ha0OXavK/8okipN9F8BtP84dg9DUhPERbBXzwI6dgTA55d2+yweo3pn5CSFYs45/r8md2+xvUPtTdvTNRfjA==" data-cf-beacon='{"version":"2024.11.0","token":"e2c107eadc6e41499302b0ff665a0dfc","r":1,"spa":2}' crossorigin="anonymous"></script></body>
 </html>
