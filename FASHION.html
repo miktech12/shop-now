@@ -8,7 +8,7 @@
 .account-dropdown[hidden] {
     display: none !important;
 }
-</style><!-- DEFERRED SCRIPTS FOR FASTER LOAD --><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="auth-state.js" defer></script><script src="pumeka-supabase-products.js?v=7" defer></script><link rel="stylesheet" href="pumeka-search.css">
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="auth-state.js" defer></script><script src="pumeka-supabase-products.js?v=7" defer></script><link rel="stylesheet" href="pumeka-search.css">
 <script src="pumeka-search.js?v=2" defer></script>
 </head><body><header class="header">
     <div class="header-inner">
@@ -67,8 +67,7 @@
             <span class="section-tag">PUMEKA</span>
             <h2>Fashion Collection</h2>
         </div>
-    </div><!-- Empty grid — admin products are injected here automatically -->
-<div class="product-grid" id="productGrid"></div>
+    </div><div class="product-grid" id="productGrid"></div>
 
 </main><aside class="cart" id="cart">
     <div class="cart-header">
@@ -103,14 +102,31 @@
     <button type="button" onclick="openCart()">🛒 <span>Cart</span></button>
     <a href="auth.html">👤 <span>Account</span></a>
 </nav><script>
+
 /* =====================================================
    SHARED SUPABASE CLIENT
 ===================================================== */
-const supabaseClient = window.shopNowSupabase;
+
+let supabaseClient = null;
+
+async function waitForSupabase() {
+    // Wait up to 10 seconds for auth-state.js.
+    for (let i = 0; i < 100; i++) {
+        if (window.shopNowSupabase) {
+            supabaseClient = window.shopNowSupabase;
+            return supabaseClient;
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+
+    console.error("[PUMEKA] Supabase client did not initialize.");
+    return null;
+}
 
 
 /* =====================================================
-   CUSTOMER ACCOUNT / LOGIN SYSTEM
+   ACCOUNT SYSTEM
 ===================================================== */
 
 function updateAccountUI(user) {
@@ -132,25 +148,16 @@ function updateAccountUI(user) {
         authButton.href = "#";
         authButton.setAttribute("aria-expanded", "false");
 
-        if (displayName) {
-            displayName.textContent = name;
-        }
+        if (displayName) displayName.textContent = name;
+        if (emailElement) emailElement.textContent = user.email || "";
 
-        if (emailElement) {
-            emailElement.textContent = user.email || "";
-        }
     } else {
         authButton.textContent = "👤 Login / Sign Up";
         authButton.href = "auth.html";
         authButton.setAttribute("aria-expanded", "false");
 
-        if (displayName) {
-            displayName.textContent = "My Account";
-        }
-
-        if (emailElement) {
-            emailElement.textContent = "";
-        }
+        if (displayName) displayName.textContent = "My Account";
+        if (emailElement) emailElement.textContent = "";
 
         dropdown.hidden = true;
     }
@@ -163,13 +170,12 @@ function toggleAccountDropdown() {
 
     if (!authButton || !dropdown) return;
 
-    if (dropdown.hidden) {
-        dropdown.hidden = false;
-        authButton.setAttribute("aria-expanded", "true");
-    } else {
-        dropdown.hidden = true;
-        authButton.setAttribute("aria-expanded", "false");
-    }
+    dropdown.hidden = !dropdown.hidden;
+
+    authButton.setAttribute(
+        "aria-expanded",
+        String(!dropdown.hidden)
+    );
 }
 
 
@@ -178,14 +184,13 @@ async function initializeAccountSystem() {
     const dropdown = document.getElementById("accountDropdown");
     const logoutButton = document.getElementById("accountLogout");
 
-    if (!supabaseClient) {
-        console.error("[PUMEKA] Supabase client is not available.");
-        return;
-    }
+    if (!supabaseClient) return;
 
-    if (!authButton || !dropdown) return;
+    // Register the auth listener before fetching the current session.
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+        updateAccountUI(session?.user || null);
+    });
 
-    // Check the customer's existing login session.
     const { data, error } = await supabaseClient.auth.getSession();
 
     if (error) {
@@ -194,9 +199,10 @@ async function initializeAccountSystem() {
 
     updateAccountUI(data?.session?.user || null);
 
-    // Handle login/logout button clicks.
     authButton.addEventListener("click", function(event) {
-        if (authButton.href.endsWith("auth.html")) {
+        if (!supabaseClient) return;
+
+        if (authButton.getAttribute("href") === "auth.html") {
             return;
         }
 
@@ -204,7 +210,6 @@ async function initializeAccountSystem() {
         toggleAccountDropdown();
     });
 
-    // Close dropdown when clicking outside the account menu.
     document.addEventListener("click", function(event) {
         const accountMenu = document.getElementById("accountMenu");
 
@@ -214,7 +219,6 @@ async function initializeAccountSystem() {
         }
     });
 
-    // Logout customer.
     if (logoutButton) {
         logoutButton.addEventListener("click", async function() {
             logoutButton.disabled = true;
@@ -236,17 +240,13 @@ async function initializeAccountSystem() {
             toast("You have logged out successfully.");
         });
     }
-
-    // Automatically update account UI when authentication changes.
-    supabaseClient.auth.onAuthStateChange((event, session) => {
-        updateAccountUI(session?.user || null);
-    });
 }
 
 
 /* =====================================================
    CART STORAGE
 ===================================================== */
+
 const CART_STORAGE_KEY = "shopNowCart";
 let cart = loadCart();
 
@@ -299,7 +299,6 @@ function mergeCarts(a, b) {
 
         if (existing) {
             existing.quantity += item.quantity || 1;
-
             if (item.product_id && !existing.product_id) {
                 existing.product_id = item.product_id;
             }
@@ -308,7 +307,7 @@ function mergeCarts(a, b) {
                 name: item.name,
                 price: item.price,
                 quantity: item.quantity || 1,
-                product_id: (typeof item.product_id === "string" && item.product_id) ? item.product_id : null
+                product_id: item.product_id || null
             });
         }
     });
@@ -317,7 +316,7 @@ function mergeCarts(a, b) {
 }
 
 async function loadRemoteCart() {
-    if (!currentCartUserId) return [];
+    if (!currentCartUserId || !supabaseClient) return [];
 
     const { data, error } = await supabaseClient
         .from("carts")
@@ -334,7 +333,7 @@ async function loadRemoteCart() {
 }
 
 function saveCartToSupabase() {
-    if (!cartSyncEnabled || !currentCartUserId) return;
+    if (!cartSyncEnabled || !currentCartUserId || !supabaseClient) return;
 
     clearTimeout(cartSyncTimer);
 
@@ -357,7 +356,7 @@ function saveCartToSupabase() {
 }
 
 async function clearRemoteCart() {
-    if (!currentCartUserId) return;
+    if (!currentCartUserId || !supabaseClient) return;
 
     const { error } = await supabaseClient
         .from("carts")
@@ -378,33 +377,38 @@ async function syncCartOnLogin() {
 }
 
 function setupCartSync() {
-    supabaseClient.auth.onAuthStateChange(
-        async (event, session) => {
-            if (session?.user) {
-                const userId = session.user.id;
+    if (!supabaseClient) return;
 
-                if (userId !== currentCartUserId) {
-                    currentCartUserId = userId;
-                    cartSyncEnabled = true;
-                    await syncCartOnLogin();
-                } else {
-                    cartSyncEnabled = true;
-                }
+    supabaseClient.auth.onAuthStateChange(async (event, session) => {
+        if (session?.user) {
+            const userId = session.user.id;
 
-                return;
+            if (userId !== currentCartUserId) {
+                currentCartUserId = userId;
+                cartSyncEnabled = true;
+                await syncCartOnLogin();
+            } else {
+                cartSyncEnabled = true;
             }
 
-            cartSyncEnabled = false;
-            currentCartUserId = null;
-
-            if (event === "SIGNED_OUT") {
-                cart = [];
-                localStorage.removeItem(CART_STORAGE_KEY);
-                updateCart();
-            }
+            return;
         }
-    );
+
+        cartSyncEnabled = false;
+        currentCartUserId = null;
+
+        if (event === "SIGNED_OUT") {
+            cart = [];
+            localStorage.removeItem(CART_STORAGE_KEY);
+            updateCart();
+        }
+    });
 }
+
+
+/* =====================================================
+   CART FUNCTIONS
+===================================================== */
 
 function addCartFromProduct(button) {
     const product = button.closest(".product");
@@ -439,7 +443,6 @@ function addCart(name, price, productId = null) {
 
     if (existing) {
         existing.quantity++;
-
         if (productId && !existing.product_id) {
             existing.product_id = productId;
         }
@@ -455,9 +458,7 @@ function updateCart() {
     const count = cart.reduce((total, item) => total + item.quantity, 0);
     const cartCount = document.getElementById("cartCount");
 
-    if (cartCount) {
-        cartCount.textContent = count;
-    }
+    if (cartCount) cartCount.textContent = count;
 
     saveCart();
     saveCartToSupabase();
@@ -504,7 +505,6 @@ function renderCart() {
 
 function increaseQuantity(index) {
     if (!cart[index]) return;
-
     cart[index].quantity++;
     updateCart();
 }
@@ -532,25 +532,16 @@ function removeItem(index) {
 }
 
 function openCart() {
-    const cartElement = document.getElementById("cart");
-
-    if (cartElement) {
-        cartElement.classList.add("open");
-    }
+    document.getElementById("cart")?.classList.add("open");
 }
 
 function closeCart() {
-    const cartElement = document.getElementById("cart");
-
-    if (cartElement) {
-        cartElement.classList.remove("open");
-    }
+    document.getElementById("cart")?.classList.remove("open");
 }
 
 function clearCartAndForm() {
     cart = [];
     localStorage.removeItem(CART_STORAGE_KEY);
-
     updateCart();
 
     ["customerName", "customerPhone", "customerWhatsapp", "deliveryLocation", "orderNotes"].forEach(id => {
@@ -561,9 +552,19 @@ function clearCartAndForm() {
     clearRemoteCart();
 }
 
+
+/* =====================================================
+   CHECKOUT
+===================================================== */
+
 async function placeOrderSupabase() {
     if (cart.length === 0) {
         toast("Your cart is empty 🛒");
+        return;
+    }
+
+    if (!supabaseClient) {
+        toast("Connection unavailable. Please refresh.");
         return;
     }
 
@@ -611,10 +612,7 @@ async function placeOrderSupabase() {
         return;
     }
 
-    let total = 0;
-    cart.forEach(item => {
-        total += item.price * item.quantity;
-    });
+    const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
     const orderButton = document.getElementById("placeOrderButton");
 
@@ -705,7 +703,6 @@ function placeOrderWhatsApp() {
 
     if (name || customerPhone || location || notes) {
         message += "\n\n--- Delivery Details ---";
-
         if (name) message += "\nName: " + name;
         if (customerPhone) message += "\nPhone: " + customerPhone;
         if (location) message += "\nLocation: " + location;
@@ -721,10 +718,13 @@ function placeOrderWhatsApp() {
     closeCart();
 }
 
-function fixProductButtons() {
-    const products = document.querySelectorAll(".product");
 
-    products.forEach(product => {
+/* =====================================================
+   PRODUCT BUTTONS AND SEARCH
+===================================================== */
+
+function fixProductButtons() {
+    document.querySelectorAll(".product").forEach(product => {
         const button = product.querySelector(".add-cart");
 
         if (!button || button.dataset.bound === "true") return;
@@ -739,13 +739,11 @@ function fixProductButtons() {
 
 function searchProducts() {
     const searchInput = document.getElementById("search");
-
     if (!searchInput) return;
 
     const searchTerm = searchInput.value.toLowerCase().trim();
-    const products = document.querySelectorAll(".product");
 
-    products.forEach(product => {
+    document.querySelectorAll(".product").forEach(product => {
         const name = product.querySelector(".product-name")?.textContent.toLowerCase() || "";
         const category = product.querySelector(".product-category")?.textContent.toLowerCase() || "";
 
@@ -757,30 +755,28 @@ function searchProducts() {
 
 function filterProducts(category, button) {
     const searchInput = document.getElementById("search");
-
     if (searchInput) searchInput.value = "";
 
-    const products = document.querySelectorAll(".product");
     const selected = category.toLowerCase();
 
-    products.forEach(product => {
+    document.querySelectorAll(".product").forEach(product => {
         const productCategory = product.dataset.category || "";
 
-        if (selected === "all" || productCategory === selected) {
-            product.style.display = "";
-        } else {
-            product.style.display = "none";
-        }
+        product.style.display =
+            selected === "all" || productCategory === selected ? "" : "none";
     });
 
     document.querySelectorAll(".category-btn").forEach(btn => {
         btn.classList.remove("active");
     });
 
-    if (button) {
-        button.classList.add("active");
-    }
+    if (button) button.classList.add("active");
 }
+
+
+/* =====================================================
+   NOTIFICATIONS AND UTILITIES
+===================================================== */
 
 function toast(message) {
     let toastElement = document.getElementById("shopNowToast");
@@ -816,18 +812,31 @@ function escapeHTML(value) {
    INITIALIZE PAGE
 ===================================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
-    initializeAccountSystem();
+document.addEventListener("DOMContentLoaded", async () => {
 
+    // Initialize local page features first.
     fixProductButtons();
     updateCart();
-    setupCartSync();
 
     const searchInput = document.getElementById("search");
 
     if (searchInput) {
         searchInput.addEventListener("input", searchProducts);
     }
+
+    // Wait for the shared Supabase client.
+    await waitForSupabase();
+
+    if (!supabaseClient) {
+        toast("Account connection unavailable. Please refresh.");
+        return;
+    }
+
+    // Initialize account and remote cart features.
+    await initializeAccountSystem();
+    setupCartSync();
+
 });
+
 </script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4bc70e2c01a94c73b74392e4234840661791215815920" integrity="sha512-L0ha0OXavK/8okipN9F8BtP84dg9DUhPERbBXzwI6dgTA55d2+yweo3pn5CSFYs45/r8md2+xvUPtTdvTNRfjA==" data-cf-beacon='{"version":"2024.11.0","token":"e2c107eadc6e41499302b0ff665a0dfc","r":1,"spa":2}' crossorigin="anonymous"></script></body>
 </html>
