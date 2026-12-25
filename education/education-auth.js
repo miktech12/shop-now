@@ -189,10 +189,27 @@ if (loginForm) {
             );
 
             if (error) {
-                throw new Error(
-                    data?.error ||
-                    "Login failed. Check your phone number and password."
-                );
+    console.error("LOGIN FUNCTION ERROR:", error);
+    console.error("LOGIN RESPONSE DATA:", data);
+
+    let details = error.message;
+
+    try {
+        if (error.context) {
+            const response = await error.context.clone().json();
+
+            console.error("SUPABASE ERROR RESPONSE:", response);
+
+            details =
+                response.error ||
+                response.message ||
+                JSON.stringify(response);
+        }
+    } catch (e) {
+        console.error("Could not read error response:", e);
+    }
+
+    throw new Error(details || "Login failed. Please try again.");
             }
 
             if (
