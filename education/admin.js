@@ -743,3 +743,159 @@ if (uploadResourceForm) {
     try {
       if (submitButton) {
         submitButton.disabled = true;
+        submitButton.textContent = "Uploading...";
+      }
+
+      showResourceMessage("Uploading resource...");
+
+      const { data, error } = await supabase.functions.invoke(
+        "admin-upload-resource",
+        {
+          method: "POST",
+          body: formData
+        }
+      );
+
+      if (error) {
+        throw new Error(await getServerError(error));
+      }
+
+      if (!data || !data.success) {
+        throw new Error(data?.error || "Resource upload failed.");
+      }
+
+      showResourceMessage(
+        data.message || "Learning resource uploaded successfully.",
+        "success"
+      );
+
+      // Partial reset — keep Category / Course / Year / Semester / Unit
+      // so admin can quickly upload multiple files with the same structure.
+      const titleInput = document.getElementById("resourceTitle");
+      const descInput = document.getElementById("resourceDescription");
+      const topicInput = document.getElementById("resourceTopic");
+      const fileInputAfter = document.getElementById("resourceFile");
+
+      if (titleInput) titleInput.value = "";
+      if (descInput) descInput.value = "";
+      if (topicInput) topicInput.value = "";
+      if (fileInputAfter) fileInputAfter.value = "";
+
+      if (publishedCheckbox) {
+        publishedCheckbox.checked = true;
+      }
+
+      await loadResourcesTable();
+
+    } catch (error) {
+      console.error("Resource upload error:", error);
+
+      showResourceMessage(
+        error.message || "Could not upload the resource.",
+        "error"
+      );
+
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = "Upload Resource";
+      }
+    }
+  });
+}
+
+// Process payment approval or rejection
+async function processPayment(paymentId, action, button) {
+  if (!paymentId || !["approve", "reject"].includes(action)) {
+    return;
+  }
+
+  const confirmed = window.confirm(
+    action === "approve"
+      ? "Have you confirmed that this payment was received? Approve this payment?"
+      : "Are you sure you want to reject this payment?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    button.disabled = true;
+    button.textContent = "Processing...";
+
+    showMessage(
+      action === "approve"
+        ? "Processing payment approval..."
+        : "Processing payment rejection..."
+    );
+
+    const { data, error } = await supabase.functions.invoke(
+      "admin-process-payment",
+      {
+        method: "POST",
+        body: {
+          payment_id: paymentId,
+          action
+        }
+      }
+    );
+
+    if (error) {
+      throw new Error(await getServerError(error));
+    }
+
+    if (!data || !data.success) {
+      throw new Error(data?.error || "Payment processing failed.");
+    }
+
+    showMessage(
+      data.message || "Payment processed successfully.",
+      "success"
+    );
+
+    await loadAdminDashboard();
+
+  } catch (error) {
+    console.error("Payment processing error:", error);
+
+    showMessage(
+      error.message || "Could not process this payment.",
+      "error"
+    );
+
+    button.disabled = false;
+    button.textContent = action === "approve" ? "Approve" : "Reject";
+  }
+}
+
+// Payment button events
+paymentsTable?.addEventListener("click", event => {
+  const button = event.target.closest("[data-payment-id]");
+
+  if (!button || !paymentsTable.contains(button)) return;
+
+  processPayment(
+    button.dataset.paymentId,
+    button.dataset.action,
+    button
+  );
+});
+
+// Refresh dashboard
+refreshButton?.addEventListener("click", loadAdminDashboard);
+
+// Logout
+logoutButton?.addEventListener("click", async () => {
+  logoutButton.disabled = true;
+  logoutButton.textContent = "Logging out...";
+
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    console.error("Logout error:", error);
+  }
+
+  window.location.href = "/education/login.html";
+});
+
+// Start dashboard
+loadAdminDashboard();
