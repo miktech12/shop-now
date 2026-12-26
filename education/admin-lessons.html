@@ -45,9 +45,20 @@
           <p>Lessons are organised by course.</p>
         </div>
       </div>
-      <select id="lessonCourseSelect" class="admin-select">
-        <option value="">Loading courses...</option>
-      </select>
+      <div class="form-grid">
+        <label>
+          Education Category
+          <select id="lessonCategorySelect" class="admin-select" required>
+            <option value="">Loading categories...</option>
+          </select>
+        </label>
+        <label>
+          Course
+          <select id="lessonCourseSelect" class="admin-select" required disabled>
+            <option value="">-- Select a category first --</option>
+          </select>
+        </label>
+      </div>
     </section>
 
     <!-- LESSONS LIST -->
@@ -127,17 +138,23 @@
 
           <label>
             Academic Year (optional)
-            <input type="text" id="lessonYearInput" placeholder="e.g. Year 1">
+            <select id="lessonYearInput">
+              <option value="">-- Select a course first --</option>
+            </select>
           </label>
 
           <label>
             Semester (optional)
-            <input type="text" id="lessonSemesterInput" placeholder="e.g. Semester 1">
+            <select id="lessonSemesterInput">
+              <option value="">-- Select a year first --</option>
+            </select>
           </label>
 
           <label>
             Unit (optional)
-            <input type="text" id="lessonUnitInput" placeholder="e.g. Anatomy">
+            <select id="lessonUnitInput">
+              <option value="">-- Select a semester first --</option>
+            </select>
           </label>
 
           <label>
