@@ -7,6 +7,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // DOM
 const adminMessage = document.getElementById("adminMessage");
+const lessonCategorySelect = document.getElementById("lessonCategorySelect");
 const lessonCourseSelect = document.getElementById("lessonCourseSelect");
 const lessonsListSection = document.getElementById("lessonsListSection");
 const lessonsCountLabel = document.getElementById("lessonsCountLabel");
@@ -36,6 +37,8 @@ let currentCourseId = null;
 let currentCourseCode = "";
 let currentLessons = [];
 let editingLessonId = null;
+let allCourses = [];
+let currentStructure = [];
 
 // Helpers
 function escapeHTML(value) {
@@ -71,6 +74,147 @@ function slugify(text) {
     .slice(0, 80);
 }
 
+// ---------------------------------------------------------------------------
+// Cascade helpers — populate and pre-select year / semester / unit dropdowns
+// ---------------------------------------------------------------------------
+
+// Set a <select> value; if it doesn't exist in the options, add a "stale"
+// option so the value is preserved and visible to the admin.
+function setSelectValue(select, value) {
+  if (!select) return;
+
+  if (!value) {
+    select.selectedIndex = 0;
+    return;
+  }
+
+  const exists = Array.from(select.options).some(opt => opt.value === value);
+
+  if (exists) {
+    select.value = value;
+    return;
+  }
+
+  const opt = document.createElement("option");
+  opt.value = value;
+  opt.textContent = `${value} (not in structure)`;
+  select.appendChild(opt);
+  select.value = value;
+  select.disabled = false;
+}
+
+function populateYearOptions() {
+  const select = lessonYearInput;
+  if (!select) return;
+
+  const years = [];
+  currentStructure.forEach(row => {
+    if (row.academic_year && !years.includes(row.academic_year)) {
+      years.push(row.academic_year);
+    }
+  });
+
+  if (years.length === 0) {
+    select.innerHTML = '<option value="">-- No structure configured --</option>';
+    select.disabled = true;
+    return;
+  }
+
+  select.innerHTML =
+    '<option value="">-- Select year --</option>' +
+    years.map(y => `<option value="${escapeHTML(y)}">${escapeHTML(y)}</option>`).join("");
+  select.disabled = false;
+}
+
+function populateSemesterOptions(year) {
+  const select = lessonSemesterInput;
+  if (!select) return;
+
+  if (!year) {
+    select.innerHTML = '<option value="">-- Select a year first --</option>';
+    select.disabled = true;
+    return;
+  }
+
+  const semesters = [];
+  currentStructure.forEach(row => {
+    if (row.academic_year === year && row.semester && !semesters.includes(row.semester)) {
+      semesters.push(row.semester);
+    }
+  });
+
+  if (semesters.length === 0) {
+    select.innerHTML = '<option value="">-- No semesters in this year --</option>';
+    select.disabled = true;
+    return;
+  }
+
+  select.innerHTML =
+    '<option value="">-- Select semester --</option>' +
+    semesters.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join("");
+  select.disabled = false;
+}
+
+function populateUnitOptions(year, semester) {
+  const select = lessonUnitInput;
+  if (!select) return;
+
+  if (!year) {
+    select.innerHTML = '<option value="">-- Select a year first --</option>';
+    select.disabled = true;
+    return;
+  }
+
+  if (!semester) {
+    select.innerHTML = '<option value="">-- Select a semester first --</option>';
+    select.disabled = true;
+    return;
+  }
+
+  const units = [];
+  currentStructure.forEach(row => {
+    if (
+      row.academic_year === year &&
+      row.semester === semester &&
+      row.unit &&
+      !units.includes(row.unit)
+    ) {
+      units.push(row.unit);
+    }
+  });
+
+  if (units.length === 0) {
+    select.innerHTML = '<option value="">-- No units in this semester --</option>';
+    select.disabled = true;
+    return;
+  }
+
+  select.innerHTML =
+    '<option value="">-- Select unit --</option>' +
+    units.map(u => `<option value="${escapeHTML(u)}">${escapeHTML(u)}</option>`).join("");
+  select.disabled = false;
+}
+
+// Populate the three dropdowns with the given values pre-selected.
+// Empty values mean "leave at first option".
+function populateCascadeWithValues({ year, semester, unit }) {
+  populateYearOptions();
+  setSelectValue(lessonYearInput, year);
+
+  populateSemesterOptions(lessonYearInput?.value || "");
+  setSelectValue(lessonSemesterInput, semester);
+
+  populateUnitOptions(
+    lessonYearInput?.value || "",
+    lessonSemesterInput?.value || ""
+  );
+  setSelectValue(lessonUnitInput, unit);
+}
+
+// ---------------------------------------------------------------------------
+// Init
+// ---------------------------------------------------------------------------
+
 async function init() {
   try {
     const { data: sessionData, error: sessionError } =
@@ -99,50 +243,79 @@ async function init() {
     }
 
     showMessage(
-      "Administrator access verified. Choose a course to manage its lessons.",
+      "Administrator access verified. Choose a category and course to manage its lessons.",
       "success"
     );
 
-    await loadCourses();
+    await loadCoursesAndCategories();
   } catch (error) {
     console.error("Lesson editor init error:", error);
     showMessage("Unexpected error while loading the editor.", "error");
   }
 }
 
-async function loadCourses() {
-  const { data, error } = await supabase
+async function loadCoursesAndCategories() {
+  // Load categories into #lessonCategorySelect
+  if (lessonCategorySelect) {
+    lessonCategorySelect.disabled = true;
+    lessonCategorySelect.innerHTML = '<option value="">Loading categories...</option>';
+
+    const { data: categories, error: catError } = await supabase
+      .from("education_categories")
+      .select("id, code, name, display_order")
+      .eq("is_available", true)
+      .order("display_order");
+
+    if (catError) {
+      console.error("Categories load error:", catError);
+      lessonCategorySelect.innerHTML = '<option value="">Could not load categories</option>';
+      showMessage("Could not load categories.", "error");
+    } else {
+      lessonCategorySelect.innerHTML =
+        '<option value="">-- Choose category --</option>' +
+        (categories || []).map(cat => `
+          <option value="${escapeHTML(cat.id)}">${escapeHTML(cat.name)}</option>
+        `).join("");
+      lessonCategorySelect.disabled = false;
+    }
+  }
+
+  // Load ALL courses into memory (filtered later by category)
+  if (lessonCourseSelect) {
+    lessonCourseSelect.innerHTML = '<option value="">-- Select a category first --</option>';
+    lessonCourseSelect.disabled = true;
+  }
+
+  const { data: courses, error: courseError } = await supabase
     .from("medical_courses")
-    .select("id, course_code, course_name")
+    .select("id, course_code, course_name, category_id")
     .order("course_name");
 
-  if (error) {
-    console.error("Courses load error:", error);
-    lessonCourseSelect.innerHTML =
-      `<option value="">Could not load courses</option>`;
+  if (courseError) {
+    console.error("Courses load error:", courseError);
+    allCourses = [];
     showMessage("Could not load courses.", "error");
     return;
   }
 
-  const courses = data || [];
+  allCourses = courses || [];
+}
 
-  if (!courses.length) {
-    lessonCourseSelect.innerHTML =
-      `<option value="">No courses available</option>`;
+async function loadStructureForCourse(courseId) {
+  const { data, error } = await supabase
+    .from("curriculum_structure")
+    .select("academic_year, semester, unit, topic, display_order")
+    .eq("course_id", courseId)
+    .eq("is_published", true)
+    .order("display_order");
+
+  if (error) {
+    console.error("Structure load error:", error);
+    currentStructure = [];
     return;
   }
 
-  lessonCourseSelect.innerHTML = `
-    <option value="">-- Choose a course --</option>
-    ${courses.map(course => `
-      <option
-        value="${escapeHTML(course.id)}"
-        data-course-code="${escapeHTML(course.course_code)}"
-      >
-        ${escapeHTML(course.course_name)}
-      </option>
-    `).join("")}
-  `;
+  currentStructure = data || [];
 }
 
 async function loadLessons(courseId) {
@@ -178,7 +351,7 @@ async function loadLessons(courseId) {
     lessonsTable.innerHTML = `
       <tr>
         <td colspan="5">
-          No lessons yet. Tap “+ Create New Lesson” to add the first one.
+          No lessons yet. Tap "+ Create New Lesson" to add the first one.
         </td>
       </tr>
     `;
@@ -241,6 +414,10 @@ function openNewForm() {
   lessonForm.reset();
   lessonOrderInput.value = 0;
   lessonPublishedInput.checked = true;
+
+  // Populate cascade with empty values (nothing pre-selected)
+  populateCascadeWithValues({ year: "", semester: "", unit: "" });
+
   showFormMessage("");
   lessonFormSection.hidden = false;
   lessonFormSection.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -257,13 +434,18 @@ function openEditForm(lessonId) {
   lessonTitleInput.value = lesson.title || "";
   lessonSlugInput.value = lesson.slug || "";
   lessonSubtitleInput.value = lesson.subtitle || "";
-  lessonYearInput.value = lesson.academic_year || "";
-  lessonSemesterInput.value = lesson.semester || "";
-  lessonUnitInput.value = lesson.unit || "";
   lessonTopicInput.value = lesson.topic || "";
   lessonOrderInput.value = lesson.display_order ?? 0;
   lessonPublishedInput.checked = !!lesson.is_published;
   lessonContentInput.value = lesson.content_html || "";
+
+  // Pre-select year / semester / unit from the lesson's current values
+  populateCascadeWithValues({
+    year: lesson.academic_year || "",
+    semester: lesson.semester || "",
+    unit: lesson.unit || ""
+  });
+
   showFormMessage("");
   lessonFormSection.hidden = false;
   lessonFormSection.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -274,7 +456,7 @@ async function deleteLesson(lessonId) {
   if (!lesson) return;
 
   const ok = window.confirm(
-    `Delete lesson “${lesson.title}”? This cannot be undone.`
+    `Delete lesson "${lesson.title}"? This cannot be undone.`
   );
   if (!ok) return;
 
@@ -377,6 +559,49 @@ async function saveLesson(event) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Event handlers
+// ---------------------------------------------------------------------------
+
+// Category change → filter courses
+lessonCategorySelect?.addEventListener("change", () => {
+  const categoryId = lessonCategorySelect.value;
+
+  lessonsListSection.hidden = true;
+  lessonFormSection.hidden = true;
+  currentCourseId = null;
+  currentCourseCode = "";
+  currentStructure = [];
+  editingLessonId = null;
+
+  if (!categoryId) {
+    lessonCourseSelect.innerHTML = '<option value="">-- Select a category first --</option>';
+    lessonCourseSelect.disabled = true;
+    return;
+  }
+
+  const filtered = allCourses.filter(c => c.category_id === categoryId);
+
+  if (filtered.length === 0) {
+    lessonCourseSelect.innerHTML = '<option value="">No courses in this category yet</option>';
+    lessonCourseSelect.disabled = true;
+    return;
+  }
+
+  lessonCourseSelect.innerHTML =
+    '<option value="">-- Choose a course --</option>' +
+    filtered.map(course => `
+      <option
+        value="${escapeHTML(course.id)}"
+        data-course-code="${escapeHTML(course.course_code)}"
+      >
+        ${escapeHTML(course.course_name)}
+      </option>
+    `).join("");
+  lessonCourseSelect.disabled = false;
+});
+
+// Course change → load lessons + structure sequentially (structure first)
 lessonCourseSelect?.addEventListener("change", async () => {
   const option = lessonCourseSelect.selectedOptions[0];
   const courseId = lessonCourseSelect.value;
@@ -388,11 +613,30 @@ lessonCourseSelect?.addEventListener("change", async () => {
     currentCourseId = null;
     currentCourseCode = "";
     lessonsListSection.hidden = true;
+    currentStructure = [];
     return;
   }
 
   currentCourseCode = option?.dataset?.courseCode || "";
+  currentStructure = [];
+
+  await loadStructureForCourse(courseId);
   await loadLessons(courseId);
+});
+
+// Year change inside form → repopulate semester + reset unit
+lessonYearInput?.addEventListener("change", () => {
+  populateSemesterOptions(lessonYearInput.value);
+  lessonSemesterInput.selectedIndex = 0;
+
+  populateUnitOptions(lessonYearInput.value, "");
+  lessonUnitInput.selectedIndex = 0;
+});
+
+// Semester change inside form → repopulate unit
+lessonSemesterInput?.addEventListener("change", () => {
+  populateUnitOptions(lessonYearInput.value, lessonSemesterInput.value);
+  lessonUnitInput.selectedIndex = 0;
 });
 
 newLessonButton?.addEventListener("click", () => {
