@@ -1,0 +1,31 @@
+name: Deploy Student Login
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/login-student/**"
+      - ".github/workflows/deploy-login-student.yml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy login-student
+        run: |
+          supabase functions deploy login-student \
+            --project-ref lvcpgeicrulwciiydtia \
+            --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
