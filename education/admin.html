@@ -182,9 +182,16 @@
         <div class="form-grid">
 
           <label>
+            Education Category
+            <select id="resourceCategory" required>
+              <option value="">Loading categories...</option>
+            </select>
+          </label>
+
+          <label>
             Course
-            <select id="resourceCourse" required>
-              <option value="">Loading courses...</option>
+            <select id="resourceCourse" required disabled>
+              <option value="">-- Select a category first --</option>
             </select>
           </label>
 
@@ -215,17 +222,23 @@
 
           <label>
             Academic Year (optional)
-            <input type="text" id="resourceYear" placeholder="e.g. Year 1">
+            <select id="resourceYear" disabled>
+              <option value="">-- Select a course first --</option>
+            </select>
           </label>
 
           <label>
             Semester (optional)
-            <input type="text" id="resourceSemester" placeholder="e.g. Semester 1">
+            <select id="resourceSemester" disabled>
+              <option value="">-- Select a year first --</option>
+            </select>
           </label>
 
           <label>
             Unit (optional)
-            <input type="text" id="resourceUnit" placeholder="e.g. Anatomy">
+            <select id="resourceUnit" disabled>
+              <option value="">-- Select a semester first --</option>
+            </select>
           </label>
 
           <label>
