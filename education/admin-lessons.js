@@ -266,11 +266,7 @@ async function loadCoursesAndCategories() {
       .eq("is_available", true)
       .order("display_order");
 
-    if (catError) {
-      console.error("Categories load error:", catError);
-      lessonCategorySelect.innerHTML = '<option value="">Could not load categories</option>';
-      showMessage("Could not load categories.", "error");
-    } else {
+  showMessage(`Could not load categories: ${catError.message || catError}`, "error"); else {
       lessonCategorySelect.innerHTML =
         '<option value="">-- Choose category --</option>' +
         (categories || []).map(cat => `
