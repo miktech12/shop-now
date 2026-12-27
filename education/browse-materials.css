@@ -1,0 +1,167 @@
+/* =========================================
+   Glowing 3D "Browse Materials" Link
+   Overrides the basic rule in education-auth.css
+   ========================================= */
+
+.browse-materials-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+
+  margin: 1rem 0 0.35rem;
+  padding: 1rem 1.6rem;
+
+  border-radius: 14px;
+  border: 1px solid #f6ff99;
+
+  background: linear-gradient(
+    180deg,
+    #f7ff80 0%,
+    #dfff00 52%,
+    #c2dd00 100%
+  );
+
+  color: #101114;
+  font-weight: 900;
+  font-size: 0.98rem;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  text-align: center;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+
+  transform: translateY(0);
+
+  /* 3D extrusion + neon glow + inner bevel */
+  box-shadow:
+    0 6px 0 #8ca300,
+    0 8px 0 rgba(0, 0, 0, 0.72),
+    0 12px 28px rgba(223, 255, 0, 0.42),
+    inset 0 2px 1px rgba(255, 255, 255, 0.9),
+    inset 0 -4px 8px rgba(110, 135, 0, 0.45);
+
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    filter 0.16s ease;
+
+  animation: pumeka3DGlow 2.6s ease-in-out infinite;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Moving light sweep across the button */
+.browse-materials-link::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.72) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  animation: pumekaShine 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.browse-materials-text {
+  position: relative;
+  z-index: 1;
+  line-height: 1.25;
+}
+
+.browse-materials-arrow {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  font-size: 1.15rem;
+  font-weight: 900;
+  transition: transform 0.2s ease;
+}
+
+/* Hover / focus — lifts slightly and glows brighter */
+.browse-materials-link:hover,
+.browse-materials-link:focus-visible {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+
+  box-shadow:
+    0 8px 0 #8ca300,
+    0 11px 0 rgba(0, 0, 0, 0.72),
+    0 16px 38px rgba(223, 255, 0, 0.65),
+    inset 0 2px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -4px 8px rgba(110, 135, 0, 0.45);
+
+  outline: none;
+}
+
+.browse-materials-link:hover .browse-materials-arrow,
+.browse-materials-link:focus-visible .browse-materials-arrow {
+  transform: translateX(4px);
+}
+
+/* Active (tap) — presses down like a real 3D key */
+.browse-materials-link:active {
+  transform: translateY(4px);
+
+  box-shadow:
+    0 2px 0 #8ca300,
+    0 3px 0 rgba(0, 0, 0, 0.72),
+    0 6px 16px rgba(223, 255, 0, 0.35),
+    inset 0 2px 5px rgba(0, 0, 0, 0.28);
+}
+
+/* Animations */
+
+@keyframes pumeka3DGlow {
+  0%, 100% {
+    box-shadow:
+      0 6px 0 #8ca300,
+      0 8px 0 rgba(0, 0, 0, 0.72),
+      0 12px 28px rgba(223, 255, 0, 0.38),
+      inset 0 2px 1px rgba(255, 255, 255, 0.9),
+      inset 0 -4px 8px rgba(110, 135, 0, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 6px 0 #8ca300,
+      0 8px 0 rgba(0, 0, 0, 0.72),
+      0 16px 40px rgba(223, 255, 0, 0.72),
+      inset 0 2px 1px rgba(255, 255, 255, 0.98),
+      inset 0 -4px 8px rgba(110, 135, 0, 0.45);
+  }
+}
+
+@keyframes pumekaShine {
+  0%, 62% {
+    left: -75%;
+  }
+  100% {
+    left: 135%;
+  }
+}
+
+/* Mobile — full width so it is easy to tap */
+@media (max-width: 600px) {
+  .browse-materials-link {
+    display: flex;
+    width: 100%;
+    padding: 1.05rem 1.1rem;
+    font-size: 0.95rem;
+    box-sizing: border-box;
+  }
+}
+
+/* Respect users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .browse-materials-link,
+  .browse-materials-link::before {
+    animation: none;
+  }
+}
