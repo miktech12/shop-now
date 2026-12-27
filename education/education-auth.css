@@ -1025,3 +1025,28 @@ input {
     font-size: 0.75rem;
   }
 }
+
+
+
+
+
+
+/* Browse Materials button — added in Step 9F */
+.browse-materials-link {
+  display: inline-block;
+  background: #dfff00;
+  color: #101114;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.65rem 1.1rem;
+  border-radius: 8px;
+  text-decoration: none;
+  margin: 0.7rem 0 0.9rem;
+  transition: background 0.2s ease;
+}
+
+.browse-materials-link:hover,
+.browse-materials-link:focus {
+  background: #ffffff;
+  outline: none;
+}
