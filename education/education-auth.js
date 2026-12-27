@@ -408,6 +408,12 @@ async function loadMyCourses(studentId) {
             ? new Date(subscription.ends_at).toLocaleDateString("en-UG")
             : "";
 
+        // Direct link into the year/semester/subject drill-down page
+        // (only shown when the subscription is active).
+        const browseMaterialsButton = status === "active"
+            ? `<a class="browse-materials-link" href="/education/my-course.html?course=${encodeURIComponent(subscription.course_id)}">Browse Materials by Year &amp; Semester →</a>`
+            : "";
+
         let lessonsSection = "";
 
         if (status === "active") {
@@ -482,6 +488,8 @@ async function loadMyCourses(studentId) {
                                 : "Access not yet activated"
                     }
                 </span>
+
+                ${browseMaterialsButton}
 
                 ${lessonsSection}
             </article>
