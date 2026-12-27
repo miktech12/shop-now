@@ -189,27 +189,27 @@ if (loginForm) {
             );
 
             if (error) {
-    console.error("LOGIN FUNCTION ERROR:", error);
-    console.error("LOGIN RESPONSE DATA:", data);
+                console.error("LOGIN FUNCTION ERROR:", error);
+                console.error("LOGIN RESPONSE DATA:", data);
 
-    let details = error.message;
+                let details = error.message;
 
-    try {
-        if (error.context) {
-            const response = await error.context.clone().json();
+                try {
+                    if (error.context) {
+                        const response = await error.context.clone().json();
 
-            console.error("SUPABASE ERROR RESPONSE:", response);
+                        console.error("SUPABASE ERROR RESPONSE:", response);
 
-            details =
-                response.error ||
-                response.message ||
-                JSON.stringify(response);
-        }
-    } catch (e) {
-        console.error("Could not read error response:", e);
-    }
+                        details =
+                            response.error ||
+                            response.message ||
+                            JSON.stringify(response);
+                    }
+                } catch (e) {
+                    console.error("Could not read error response:", e);
+                }
 
-    throw new Error(details || "Login failed. Please try again.");
+                throw new Error(details || "Login failed. Please try again.");
             }
 
             if (
@@ -343,45 +343,9 @@ async function loadMyCourses(studentId) {
         return;
     }
 
-    // Preload lessons for active subscriptions in one query.
-    const activeCourseIds = [
-        ...new Set(
-            data
-                .filter(isSubscriptionCurrentlyActive)
-                .map(subscription => subscription.course_id)
-                .filter(Boolean)
-        )
-    ];
-
-    const lessonsByCourse = {};
-
-    if (activeCourseIds.length > 0) {
-        const { data: lessons, error: lessonsError } = await supabase
-            .from("course_pages")
-            .select("id, course_id, slug, title, unit, topic, display_order, created_at")
-            .in("course_id", activeCourseIds)
-            .eq("is_published", true)
-            .order("display_order", { ascending: true })
-            .order("created_at", { ascending: true });
-
-        if (lessonsError) {
-            console.error("Course lessons loading error:", lessonsError);
-        } else {
-            (lessons || []).forEach(lesson => {
-                if (!lessonsByCourse[lesson.course_id]) {
-                    lessonsByCourse[lesson.course_id] = [];
-                }
-                lessonsByCourse[lesson.course_id].push(lesson);
-            });
-        }
-    }
-
     container.innerHTML = data.map(subscription => {
         const courseName =
             subscription.medical_courses?.course_name || "Medical course";
-
-        const courseCode =
-            subscription.medical_courses?.course_code || "";
 
         const planName =
             subscription.subscription_plans?.plan_name || "Subscription";
@@ -408,63 +372,19 @@ async function loadMyCourses(studentId) {
             ? new Date(subscription.ends_at).toLocaleDateString("en-UG")
             : "";
 
-        // Direct link into the year/semester/subject drill-down page
-        // (only shown when the subscription is active).
         const browseMaterialsButton = status === "active"
-            ? `<a class="browse-materials-link" href="/education/my-course.html?course=${encodeURIComponent(subscription.course_id)}">Browse Materials by Year &amp; Semester →</a>`
+            ? `
+                <a
+                    class="browse-materials-link"
+                    href="/education/my-course.html?course=${encodeURIComponent(subscription.course_id)}"
+                >
+                    <span class="browse-materials-text">
+                        Browse Materials by Year &amp; Semester
+                    </span>
+                    <span class="browse-materials-arrow" aria-hidden="true">→</span>
+                </a>
+            `
             : "";
-
-        let lessonsSection = "";
-
-        if (status === "active") {
-            const lessons = lessonsByCourse[subscription.course_id] || [];
-
-            if (lessons.length > 0) {
-                lessonsSection = `
-                    <div class="course-lessons">
-                        <h4>Course Lessons</h4>
-                        <ul class="course-lessons-list">
-                            ${lessons.map(lesson => {
-                                const lessonMeta = [lesson.unit, lesson.topic]
-                                    .filter(Boolean)
-                                    .map(item => escapeHTML(item))
-                                    .join(" · ");
-
-                                if (courseCode) {
-                                    const lessonUrl =
-                                        `/education/course-page.html?course=${encodeURIComponent(courseCode)}&slug=${encodeURIComponent(lesson.slug)}`;
-
-                                    return `
-                                        <li>
-                                            <a class="course-lesson-link" href="${lessonUrl}">
-                                                <span>${escapeHTML(lesson.title)}</span>
-                                                ${lessonMeta ? `<small>${lessonMeta}</small>` : ""}
-                                            </a>
-                                        </li>
-                                    `;
-                                }
-
-                                return `
-                                    <li>
-                                        <span class="course-lesson-link course-lesson-link-disabled">
-                                            <span>${escapeHTML(lesson.title)}</span>
-                                            ${lessonMeta ? `<small>${lessonMeta}</small>` : ""}
-                                        </span>
-                                    </li>
-                                `;
-                            }).join("")}
-                        </ul>
-                    </div>
-                `;
-            } else {
-                lessonsSection = `
-                    <div class="course-lessons">
-                        <h4>Course Lessons</h4>
-                        <p class="course-lessons-empty">No lessons published yet for this course.</p>
-                    </div>
-                `;
-            }
-        }
 
         return `
             <article class="subscription-item">
@@ -490,8 +410,6 @@ async function loadMyCourses(studentId) {
                 </span>
 
                 ${browseMaterialsButton}
-
-                ${lessonsSection}
             </article>
         `;
     }).join("");
