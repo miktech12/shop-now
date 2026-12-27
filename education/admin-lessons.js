@@ -78,8 +78,6 @@ function slugify(text) {
 // Cascade helpers — populate and pre-select year / semester / unit dropdowns
 // ---------------------------------------------------------------------------
 
-// Set a <select> value; if it doesn't exist in the options, add a "stale"
-// option so the value is preserved and visible to the admin.
 function setSelectValue(select, value) {
   if (!select) return;
 
@@ -195,8 +193,6 @@ function populateUnitOptions(year, semester) {
   select.disabled = false;
 }
 
-// Populate the three dropdowns with the given values pre-selected.
-// Empty values mean "leave at first option".
 function populateCascadeWithValues({ year, semester, unit }) {
   populateYearOptions();
   setSelectValue(lessonYearInput, year);
@@ -255,7 +251,6 @@ async function init() {
 }
 
 async function loadCoursesAndCategories() {
-  // Load categories into #lessonCategorySelect
   if (lessonCategorySelect) {
     lessonCategorySelect.disabled = true;
     lessonCategorySelect.innerHTML = '<option value="">Loading categories...</option>';
@@ -266,7 +261,11 @@ async function loadCoursesAndCategories() {
       .eq("is_available", true)
       .order("display_order");
 
-  showMessage(`Could not load categories: ${catError.message || catError}`, "error"); else {
+    if (catError) {
+      console.error("Categories load error:", catError);
+      lessonCategorySelect.innerHTML = '<option value="">Could not load categories</option>';
+      showMessage("Could not load categories.", "error");
+    } else {
       lessonCategorySelect.innerHTML =
         '<option value="">-- Choose category --</option>' +
         (categories || []).map(cat => `
@@ -276,7 +275,6 @@ async function loadCoursesAndCategories() {
     }
   }
 
-  // Load ALL courses into memory (filtered later by category)
   if (lessonCourseSelect) {
     lessonCourseSelect.innerHTML = '<option value="">-- Select a category first --</option>';
     lessonCourseSelect.disabled = true;
@@ -411,7 +409,6 @@ function openNewForm() {
   lessonOrderInput.value = 0;
   lessonPublishedInput.checked = true;
 
-  // Populate cascade with empty values (nothing pre-selected)
   populateCascadeWithValues({ year: "", semester: "", unit: "" });
 
   showFormMessage("");
@@ -435,7 +432,6 @@ function openEditForm(lessonId) {
   lessonPublishedInput.checked = !!lesson.is_published;
   lessonContentInput.value = lesson.content_html || "";
 
-  // Pre-select year / semester / unit from the lesson's current values
   populateCascadeWithValues({
     year: lesson.academic_year || "",
     semester: lesson.semester || "",
@@ -559,7 +555,6 @@ async function saveLesson(event) {
 // Event handlers
 // ---------------------------------------------------------------------------
 
-// Category change → filter courses
 lessonCategorySelect?.addEventListener("change", () => {
   const categoryId = lessonCategorySelect.value;
 
@@ -597,7 +592,6 @@ lessonCategorySelect?.addEventListener("change", () => {
   lessonCourseSelect.disabled = false;
 });
 
-// Course change → load lessons + structure sequentially (structure first)
 lessonCourseSelect?.addEventListener("change", async () => {
   const option = lessonCourseSelect.selectedOptions[0];
   const courseId = lessonCourseSelect.value;
@@ -620,7 +614,6 @@ lessonCourseSelect?.addEventListener("change", async () => {
   await loadLessons(courseId);
 });
 
-// Year change inside form → repopulate semester + reset unit
 lessonYearInput?.addEventListener("change", () => {
   populateSemesterOptions(lessonYearInput.value);
   lessonSemesterInput.selectedIndex = 0;
@@ -629,7 +622,6 @@ lessonYearInput?.addEventListener("change", () => {
   lessonUnitInput.selectedIndex = 0;
 });
 
-// Semester change inside form → repopulate unit
 lessonSemesterInput?.addEventListener("change", () => {
   populateUnitOptions(lessonYearInput.value, lessonSemesterInput.value);
   lessonUnitInput.selectedIndex = 0;
