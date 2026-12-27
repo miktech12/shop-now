@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+  <meta name="description" content="Browse your Pumeka Education course materials by year, semester and subject.">
+  <title>Course Materials | Pumeka Education</title>
+
+  <link rel="stylesheet" href="education-auth.css">
+  <link rel="stylesheet" href="my-course.css">
+</head>
+<body>
+
+  <header class="dashboard-header">
+    <a href="/education/" class="auth-logo">
+      PUMEKA<span> EDUCATION</span>
+    </a>
+
+    <div class="dashboard-header-actions">
+      <a href="/education/dashboard.html" class="change-password-button">
+        ← Dashboard
+      </a>
+      <button id="logoutButton" class="logout-button">
+        Log out
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+
+    <section class="welcome-card">
+      <p class="auth-label">COURSE MATERIALS</p>
+      <h1 id="pageTitle">My Courses</h1>
+      <p id="pageSubtitle">
+        Choose a subscribed course to browse by year, semester and subject.
+      </p>
+    </section>
+
+    <nav id="breadcrumb" class="mc-breadcrumb" aria-label="Breadcrumb" hidden></nav>
+
+    <div id="pageMessage" class="auth-message" role="status" hidden></div>
+
+    <section id="courseSelectionSection" class="dashboard-section" hidden>
+      <div class="section-heading">
+        <h2>My Subscribed Courses</h2>
+        <p>Select a course to open its materials.</p>
+      </div>
+
+      <div id="courseList" class="mc-grid"></div>
+    </section>
+
+    <section id="drillSection" class="dashboard-section" hidden>
+      <div id="drillContent"></div>
+    </section>
+
+    <section id="lockedSection" class="mc-locked" hidden>
+      <h3>Subscription required</h3>
+      <p id="lockedMessage">
+        You do not have an active subscription for this course.
+      </p>
+      <p>
+        <a href="/education/dashboard.html">Return to dashboard</a>
+      </p>
+    </section>
+
+    <a href="/education/dashboard.html" class="back-link">
+      ← Back to Dashboard
+    </a>
+
+  </main>
+
+  <footer class="dashboard-footer">
+    © 2026 PUMEKA EDUCATION
+  </footer>
+
+  <script type="module" src="my-course.js"></script>
+
+</body>
+</html>
