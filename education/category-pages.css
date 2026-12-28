@@ -46,3 +46,67 @@
   text-align: center;
   text-decoration: none;
 }
+
+/* =========================================
+   UACE combination groups
+   ========================================= */
+
+.combination-group {
+  margin-bottom: 2.25rem;
+}
+
+.combination-group:last-child {
+  margin-bottom: 0;
+}
+
+.combination-group-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.1rem;
+  color: #dfff00;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+  margin: 0.25rem 0 1rem;
+}
+
+.combination-group-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.8rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(223, 255, 0, 0.14);
+  color: #dfff00;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.combination-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.combination-code {
+  display: inline-block;
+  align-self: flex-start;
+  background: rgba(223, 255, 0, 0.14);
+  color: #dfff00;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  margin-bottom: 0.85rem;
+}
+
+.combination-card .combination-subjects {
+  color: #a6a8ad;
+  font-size: 0.85rem;
+  min-height: auto;
+  margin-bottom: 1rem;
+  flex: 1;
+}
