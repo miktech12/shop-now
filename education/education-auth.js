@@ -41,6 +41,7 @@ function formatUGX(amount) {
 
 function showMessage(element, message, type = "error") {
     if (!element) return;
+
     element.textContent = message;
     element.className = "auth-message " + type;
 }
@@ -50,28 +51,17 @@ function isSubscriptionCurrentlyActive(subscription) {
 
     const now = Date.now();
 
-    if (subscription.starts_at &&
-        new Date(subscription.starts_at).getTime() > now) {
-        return false;
-    }
+    if (
+        subscription.starts_at &&
+        new Date(subscription.starts_at).getTime() > now
+    ) return false;
 
-    if (subscription.ends_at &&
-        new Date(subscription.ends_at).getTime() <= now) {
-        return false;
-    }
+    if (
+        subscription.ends_at &&
+        new Date(subscription.ends_at).getTime() <= now
+    ) return false;
 
     return true;
-}
-
-function getEffectiveStatus(subscription) {
-    if (subscription.status === "active" && !isSubscriptionCurrentlyActive(subscription)) {
-        if (subscription.ends_at &&
-            new Date(subscription.ends_at).getTime() <= Date.now()) {
-            return "expired";
-        }
-        return "pending";
-    }
-    return subscription.status || "pending";
 }
 
 // ======================================
@@ -84,8 +74,12 @@ if (registerForm) {
     registerForm.addEventListener("submit", async event => {
         event.preventDefault();
 
-        const button = registerForm.querySelector("button[type='submit']");
+        const button = registerForm.querySelector(
+            "button[type='submit']"
+        );
+
         const message = document.getElementById("authMessage");
+
         const fullName = document.getElementById("fullName").value.trim();
         const phoneInput = document.getElementById("phone").value;
         const password = document.getElementById("password").value;
@@ -98,13 +92,13 @@ if (registerForm) {
             }
 
             if (password.length < 8) {
-                throw new Error("Password must contain at least 8 characters.");
+                throw new Error(
+                    "Password must contain at least 8 characters."
+                );
             }
 
-            if (button) {
-                button.disabled = true;
-                button.textContent = "Creating account...";
-            }
+            button.disabled = true;
+            button.textContent = "Creating account...";
 
             showMessage(message, "");
 
@@ -119,9 +113,14 @@ if (registerForm) {
                 }
             );
 
-            if (error) throw new Error(error.message || "Registration failed.");
+            if (error) {
+                throw new Error(error.message || "Registration failed.");
+            }
+
             if (!data?.success) {
-                throw new Error(data?.error || "Could not create your account.");
+                throw new Error(
+                    data?.error || "Could not create your account."
+                );
             }
 
             showMessage(
@@ -138,6 +137,7 @@ if (registerForm) {
 
         } catch (error) {
             showMessage(message, error.message);
+
         } finally {
             if (button) {
                 button.disabled = false;
@@ -157,25 +157,35 @@ if (loginForm) {
     loginForm.addEventListener("submit", async event => {
         event.preventDefault();
 
-        const button = loginForm.querySelector("button[type='submit']");
+        const button = loginForm.querySelector(
+            "button[type='submit']"
+        );
+
         const message = document.getElementById("authMessage");
+
         const phoneInput = document.getElementById("phone").value;
         const password = document.getElementById("password").value;
 
         try {
             const phone = normalizePhone(phoneInput);
-            if (!password) throw new Error("Enter your password.");
 
-            if (button) {
-                button.disabled = true;
-                button.textContent = "Logging in...";
+            if (!password) {
+                throw new Error("Enter your password.");
             }
+
+            button.disabled = true;
+            button.textContent = "Logging in...";
 
             showMessage(message, "");
 
             const { data, error } = await supabase.functions.invoke(
                 "login-student",
-                { body: { phone, password } }
+                {
+                    body: {
+                        phone,
+                        password
+                    }
+                }
             );
 
             if (error) {
@@ -187,36 +197,52 @@ if (loginForm) {
                 try {
                     if (error.context) {
                         const response = await error.context.clone().json();
+
                         console.error("SUPABASE ERROR RESPONSE:", response);
-                        details = response.error || response.message || JSON.stringify(response);
+
+                        details =
+                            response.error ||
+                            response.message ||
+                            JSON.stringify(response);
                     }
-                } catch (readError) {
-                    console.error("Could not read error response:", readError);
+                } catch (e) {
+                    console.error("Could not read error response:", e);
                 }
 
                 throw new Error(details || "Login failed. Please try again.");
             }
 
-            if (!data?.success ||
+            if (
+                !data?.success ||
                 !data.session?.access_token ||
-                !data.session?.refresh_token) {
+                !data.session?.refresh_token
+            ) {
                 throw new Error(data?.error || "Invalid login response.");
             }
 
-            const { error: sessionError } = await supabase.auth.setSession({
-                access_token: data.session.access_token,
-                refresh_token: data.session.refresh_token
-            });
+            const { error: sessionError } =
+                await supabase.auth.setSession({
+                    access_token: data.session.access_token,
+                    refresh_token: data.session.refresh_token
+                });
 
             if (sessionError) {
-                throw new Error("Could not establish your login session. Please try again.");
+                throw new Error(
+                    "Could not establish your login session. Please try again."
+                );
             }
 
-            showMessage(message, "Login successful. Redirecting...", "success");
+            showMessage(
+                message,
+                "Login successful. Redirecting...",
+                "success"
+            );
+
             window.location.replace("/education/dashboard.html");
 
         } catch (error) {
             showMessage(message, error.message || "Login failed.");
+
             if (button) {
                 button.disabled = false;
                 button.textContent = "Login";
@@ -231,10 +257,14 @@ if (loginForm) {
 
 async function loadDashboard() {
     const dashboardName = document.getElementById("studentName");
+
     if (!dashboardName) return;
 
     try {
-        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        const {
+            data: sessionData,
+            error: sessionError
+        } = await supabase.auth.getSession();
 
         if (sessionError || !sessionData.session) {
             window.location.replace("/education/login.html");
@@ -254,8 +284,13 @@ async function loadDashboard() {
             console.error("Profile loading error:", error);
         } else {
             dashboardName.textContent = profile.full_name;
-            const phoneElement = document.getElementById("studentPhone");
-            if (phoneElement) phoneElement.textContent = profile.phone;
+
+            const phoneElement =
+                document.getElementById("studentPhone");
+
+            if (phoneElement) {
+                phoneElement.textContent = profile.phone;
+            }
         }
 
         await loadMyCourses(user.id);
@@ -268,11 +303,12 @@ async function loadDashboard() {
 }
 
 // ======================================
-// MY SUBSCRIPTIONS (MEDICAL + UACE)
+// MY COURSES
 // ======================================
 
 async function loadMyCourses(studentId) {
     const container = document.getElementById("myCourses");
+
     if (!container) return;
 
     const { data, error } = await supabase
@@ -285,282 +321,307 @@ async function loadMyCourses(studentId) {
             starts_at,
             ends_at,
             medical_courses(id, course_code, course_name),
-            uace_combinations(id, combination_code, combination_name, subjects),
+            uace_combinations(id, combination_code, combination_name, subjects, category),
             subscription_plans(plan_name, price_ugx, duration_days)
         `)
         .eq("student_id", studentId)
         .order("created_at", { ascending: false });
 
     if (error) {
-        container.innerHTML = "<p>Could not load your subscriptions. Please refresh.</p>";
-        console.error("Subscription loading error:", error);
+        container.innerHTML =
+            "<p>Could not load your subscriptions. Please refresh.</p>";
+
+        console.error(error);
         return;
     }
 
     if (!data?.length) {
         container.innerHTML = `
             <div class="subscription-item">
-                <h3>No subscriptions yet</h3>
-                <p>Choose a Medical course or UACE combination below to get started.</p>
+                <h3>No subscribed courses yet</h3>
+                <p>Choose a course below to get started.</p>
             </div>
         `;
         return;
     }
 
     container.innerHTML = data.map(subscription => {
-        const isUACE = Boolean(subscription.uace_combination_id);
-        const target = isUACE
-            ? subscription.uace_combinations
-            : subscription.medical_courses;
+        let status = subscription.status || "pending";
 
-        const targetName = isUACE
-            ? (target?.combination_code || "UACE") + " — " +
-              (target?.combination_name || "UACE Combination")
-            : (target?.course_name || "Medical Course");
+        if (
+            status === "active" &&
+            subscription.ends_at &&
+            new Date(subscription.ends_at).getTime() <= Date.now()
+        ) {
+            status = "expired";
+        }
 
-        const planName = subscription.subscription_plans?.plan_name || "Subscription";
-        const status = getEffectiveStatus(subscription);
+        if (
+            status === "active" &&
+            subscription.starts_at &&
+            new Date(subscription.starts_at).getTime() > Date.now()
+        ) {
+            status = "pending";
+        }
+
         const expiry = subscription.ends_at
             ? new Date(subscription.ends_at).toLocaleDateString("en-UG")
             : "";
 
-        const subjects = isUACE && Array.isArray(target?.subjects)
-            ? `<p>Subjects: ${target.subjects.map(escapeHTML).join(", ")}</p>`
+        const planName =
+            subscription.subscription_plans?.plan_name || "Subscription";
+
+        const statusLabel =
+            status === "active"
+                ? "Subscription active"
+                : status === "pending"
+                    ? "Awaiting payment verification or start date"
+                    : status === "expired"
+                        ? "Subscription expired"
+                        : "Access not yet activated";
+
+        // ---- UACE combination subscription ----
+        if (subscription.uace_combination_id) {
+            const combo = subscription.uace_combinations || {};
+            const code = combo.combination_code || "UACE";
+            const name = combo.combination_name || "Combination";
+            const subjects = combo.subjects || [];
+
+            const browseButton = status === "active"
+                ? `
+                    <button
+                        type="button"
+                        class="browse-materials-link"
+                        data-open-uace-library="true"
+                    >
+                        <span class="browse-materials-text">
+                            Browse UACE Materials
+                        </span>
+                        <span class="browse-materials-arrow" aria-hidden="true">→</span>
+                    </button>
+                `
+                : "";
+
+            return `
+                <article class="subscription-item">
+                    <h3>${escapeHTML(code)} – ${escapeHTML(name)}</h3>
+                    <p>Plan: ${escapeHTML(planName)}</p>
+                    <p>Status: ${escapeHTML(status.toUpperCase())}</p>
+
+                    ${expiry
+                        ? `<p>Expiry date: ${escapeHTML(expiry)}</p>`
+                        : ""
+                    }
+
+                    <span class="subscription-status">
+                        ${statusLabel}
+                    </span>
+
+                    ${subjects.length
+                        ? `<p><strong>Subjects:</strong> ${escapeHTML(subjects.join(", "))}</p>`
+                        : ""
+                    }
+
+                    ${browseButton}
+                </article>
+            `;
+        }
+
+        // ---- Medical course subscription ----
+        const courseName =
+            subscription.medical_courses?.course_name || "Course";
+
+        const browseMaterialsButton = status === "active"
+            ? `
+                <a
+                    class="browse-materials-link"
+                    href="/education/my-course.html?course=${encodeURIComponent(subscription.course_id)}"
+                >
+                    <span class="browse-materials-text">
+                        Browse Materials by Year &amp; Semester
+                    </span>
+                    <span class="browse-materials-arrow" aria-hidden="true">→</span>
+                </a>
+            `
             : "";
 
         return `
             <article class="subscription-item">
-                <h3>${escapeHTML(targetName)}</h3>
-                <p>${isUACE ? "UACE combination" : "Medical course"}</p>
+                <h3>${escapeHTML(courseName)}</h3>
                 <p>Plan: ${escapeHTML(planName)}</p>
-                <p>Status: ${escapeHTML(String(status).toUpperCase())}</p>
-                ${subjects}
-                ${expiry ? `<p>Expiry date: ${escapeHTML(expiry)}</p>` : ""}
+                <p>Status: ${escapeHTML(status.toUpperCase())}</p>
+
+                ${expiry
+                    ? `<p>Expiry date: ${escapeHTML(expiry)}</p>`
+                    : ""
+                }
+
                 <span class="subscription-status">
-                    ${
-                        status === "active"
-                            ? "Subscription active"
-                            : status === "pending"
-                                ? "Awaiting payment verification or start date"
-                                : status === "expired"
-                                    ? "Subscription expired"
-                                    : "Access not yet activated"
-                    }
+                    ${statusLabel}
                 </span>
+
+                ${browseMaterialsButton}
             </article>
         `;
     }).join("");
+
+    // Wire up the UACE "browse" buttons to jump to the library
+    container.querySelectorAll("[data-open-uace-library]").forEach(button => {
+        button.addEventListener("click", () => {
+            const dropdown = document.getElementById("libraryCourse");
+            if (!dropdown) return;
+
+            const option = dropdown.querySelector('option[value="__uace__"]');
+            if (!option) return;
+
+            dropdown.value = "__uace__";
+            dropdown.dispatchEvent(new Event("change"));
+            dropdown.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+    });
 }
 
 // ======================================
-// COURSE CATALOGUE DATA
+// COURSE CATALOGUE
 // ======================================
 
 let availableCategories = [];
 let availableCourses = [];
 let availablePlans = [];
-let availableUACECombinations = [];
+let availableCombinations = [];
 
 let selectedCategoryId = null;
 let selectedCourse = null;
 let selectedCombination = null;
 let selectedPlan = null;
-let selectedTargetType = "medical";
-let activeCatalogueTab = "medical";
-
-function getPlanCodeForSelection(button) {
-    const duration = button.dataset.plan;
-
-    if (selectedTargetType === "uace") {
-        if (duration === "monthly") return "UACE_MONTHLY";
-        if (duration === "yearly") return "UACE_YEARLY";
-        return duration;
-    }
-
-    return duration;
-}
-
-// ======================================
-// LOAD CATALOGUE
-// ======================================
+let currentSelectionType = "course"; // "course" or "combination"
 
 async function loadCourseCatalogue() {
-    const catalogue = document.getElementById("courseCatalogue");
-    const tabsContainer = document.getElementById("courseCategoryTabs");
+    const catalogue =
+        document.getElementById("courseCatalogue");
+
+    const tabsContainer =
+        document.getElementById("courseCategoryTabs");
 
     if (!catalogue) return;
 
-    const [
-        { data: categories, error: categoryError },
-        { data: courses, error: courseError },
-        { data: plans, error: planError },
-        { data: combinations, error: combinationError }
-    ] = await Promise.all([
-        supabase
-            .from("education_categories")
-            .select("id, code, name, display_order")
-            .eq("is_available", true)
-            .order("display_order"),
-        supabase
-            .from("medical_courses")
-            .select("id, course_code, course_name, description, category_id")
-            .eq("is_available", true)
-            .order("course_name"),
-        supabase
-            .from("subscription_plans")
-            .select("id, plan_code, plan_name, price_ugx, duration_days")
-            .eq("is_available", true)
-            .order("price_ugx"),
-        supabase
-            .from("uace_combinations")
-            .select("id, combination_code, combination_name, category, subjects, description, display_order")
-            .eq("is_available", true)
-            .order("display_order")
-    ]);
+    // Categories (required)
+    const {
+        data: categories,
+        error: categoryError
+    } = await supabase
+        .from("education_categories")
+        .select("id, code, name, display_order")
+        .eq("is_available", true)
+        .order("display_order");
 
-    if (categoryError || courseError || planError || combinationError) {
-        catalogue.innerHTML = "<p>Could not load the catalogue. Please refresh.</p>";
-        console.error("Catalogue errors:", {
-            categoryError, courseError, planError, combinationError
-        });
+    if (categoryError) {
+        catalogue.innerHTML =
+            "<p>Could not load categories. Please refresh.</p>";
+        console.error(categoryError);
         return;
     }
+
+    // Courses (medical + UCE)
+    const {
+        data: courses,
+        error: courseError
+    } = await supabase
+        .from("medical_courses")
+        .select("id, course_code, course_name, description, category_id")
+        .eq("is_available", true)
+        .order("course_name");
+
+    if (courseError) console.error("Courses load error:", courseError);
+
+    // Plans
+    const {
+        data: plans,
+        error: planError
+    } = await supabase
+        .from("subscription_plans")
+        .select("id, plan_code, plan_name, price_ugx, duration_days")
+        .eq("is_available", true)
+        .order("price_ugx");
+
+    if (planError) console.error("Plans load error:", planError);
+
+    // UACE combinations — independent. If it fails, Medical still loads.
+    const {
+        data: combos,
+        error: combosError
+    } = await supabase
+        .from("uace_combinations")
+        .select("id, combination_code, combination_name, subjects, category")
+        .eq("is_available", true)
+        .order("category")
+        .order("combination_code");
+
+    if (combosError) console.error("UACE combinations load error:", combosError);
 
     availableCategories = categories || [];
     availableCourses = courses || [];
     availablePlans = plans || [];
-    availableUACECombinations = combinations || [];
+    availableCombinations = combos || [];
 
-    if (availableCategories.length && !availableCategories.some(cat => cat.id === selectedCategoryId)) {
+    if (!availableCategories.length) {
+        catalogue.innerHTML =
+            "<p>No categories are currently available.</p>";
+        return;
+    }
+
+    if (
+        !selectedCategoryId ||
+        !availableCategories.some(cat => cat.id === selectedCategoryId)
+    ) {
         selectedCategoryId = availableCategories[0].id;
     }
 
-    injectCatalogueModeTabs();
     renderCategoryTabs(tabsContainer);
+    renderCatalogueForCategory(catalogue);
     renderPlans();
-    renderActiveCatalogue();
 
+    // ---- Preselect from ?course=<uuid> (medical links) ----
     const params = new URLSearchParams(window.location.search);
     const preselectId = params.get("course");
 
     if (preselectId) {
-        const course = availableCourses.find(item => item.id === preselectId);
+        const course = availableCourses.find(
+            item => item.id === preselectId
+        );
+
         if (course) {
-            activeCatalogueTab = "medical";
-            selectedTargetType = "medical";
-            selectedCombination = null;
+            const courseCategory = availableCategories.find(
+                cat => cat.id === course.category_id
+            );
 
-            const courseCategory = availableCategories.find(cat => cat.id === course.category_id);
-            if (courseCategory) selectedCategoryId = courseCategory.id;
+            if (courseCategory && courseCategory.id !== selectedCategoryId) {
+                selectedCategoryId = courseCategory.id;
+                renderCategoryTabs(tabsContainer);
+                renderCatalogueForCategory(catalogue);
+            }
 
-            updateCatalogueModeTabs();
-            renderCategoryTabs(tabsContainer);
-            renderActiveCatalogue();
             selectCourse(course);
         }
     }
 }
 
-// ======================================
-// MEDICAL / UACE CATALOGUE SWITCHER
-// ======================================
-
-function injectCatalogueModeTabs() {
-    const catalogue = document.getElementById("courseCatalogue");
-    if (!catalogue) return;
-
-    let switcher = document.getElementById("catalogueModeTabs");
-
-    if (!switcher) {
-        switcher = document.createElement("div");
-        switcher.id = "catalogueModeTabs";
-        switcher.className = "catalogue-mode-tabs";
-        switcher.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px;";
-
-        const tabs = document.getElementById("courseCategoryTabs");
-        if (tabs?.parentNode) {
-            tabs.parentNode.insertBefore(switcher, tabs);
-        } else {
-            catalogue.parentNode.insertBefore(switcher, catalogue);
-        }
-    }
-
-    switcher.innerHTML = `
-        <button type="button" class="category-tab ${activeCatalogueTab === "medical" ? "active" : ""}" data-catalogue-mode="medical">
-            Medical &amp; Allied Health
-        </button>
-        <button type="button" class="category-tab ${activeCatalogueTab === "uace" ? "active" : ""}" data-catalogue-mode="uace">
-            UACE Combinations
-        </button>
-    `;
-
-    switcher.querySelectorAll("[data-catalogue-mode]").forEach(button => {
-        button.addEventListener("click", () => {
-            activeCatalogueTab = button.dataset.catalogueMode;
-            selectedTargetType = activeCatalogueTab;
-            selectedCourse = null;
-            selectedCombination = null;
-            selectedPlan = null;
-
-            const section = document.getElementById("subscriptionSection");
-            if (section) section.hidden = true;
-
-            updateCatalogueModeTabs();
-            renderActiveCatalogue();
-            renderPlans();
-        });
-    });
-
-    updateCatalogueModeTabs();
-}
-
-function updateCatalogueModeTabs() {
-    const switcher = document.getElementById("catalogueModeTabs");
-    if (!switcher) return;
-
-    switcher.querySelectorAll("[data-catalogue-mode]").forEach(button => {
-        button.classList.toggle(
-            "active",
-            button.dataset.catalogueMode === activeCatalogueTab
-        );
-    });
-
-    const categoryTabs = document.getElementById("courseCategoryTabs");
-    if (categoryTabs) {
-        categoryTabs.hidden = activeCatalogueTab !== "medical";
-    }
-}
-
-function renderActiveCatalogue() {
-    const catalogue = document.getElementById("courseCatalogue");
-    const categoryTabs = document.getElementById("courseCategoryTabs");
-    if (!catalogue) return;
-
-    if (activeCatalogueTab === "uace") {
-        if (categoryTabs) categoryTabs.hidden = true;
-        renderUACECombinations(catalogue);
-    } else {
-        if (categoryTabs) categoryTabs.hidden = false;
-        renderCatalogueForCategory(catalogue);
-    }
-}
-
-// ======================================
-// MEDICAL CATEGORY TABS AND COURSES
-// ======================================
-
 function renderCategoryTabs(container) {
     if (!container) return;
 
-    container.innerHTML = availableCategories.map(cat => `
-        <button
-            type="button"
-            class="category-tab ${cat.id === selectedCategoryId ? "active" : ""}"
-            data-category-id="${escapeHTML(cat.id)}"
-        >
-            ${escapeHTML(cat.name)}
-        </button>
-    `).join("");
+    container.innerHTML = availableCategories.map(cat => {
+        const label = cat.code === "uace" ? "UACE Combinations" : cat.name;
+
+        return `
+            <button
+                type="button"
+                class="category-tab ${cat.id === selectedCategoryId ? "active" : ""}"
+                data-category-id="${escapeHTML(cat.id)}"
+            >
+                ${escapeHTML(label)}
+            </button>
+        `;
+    }).join("");
 
     container.querySelectorAll("[data-category-id]").forEach(button => {
         button.addEventListener("click", () => {
@@ -573,7 +634,10 @@ function renderCategoryTabs(container) {
                 );
             });
 
-            renderCatalogueForCategory(document.getElementById("courseCatalogue"));
+            const catalogue = document.getElementById("courseCatalogue");
+            if (catalogue) {
+                renderCatalogueForCategory(catalogue);
+            }
         });
     });
 }
@@ -581,20 +645,47 @@ function renderCategoryTabs(container) {
 function renderCatalogueForCategory(catalogue) {
     if (!catalogue) return;
 
+    const selectedCat = availableCategories.find(
+        cat => cat.id === selectedCategoryId
+    );
+    const code = selectedCat?.code || "";
+
+    if (code === "uace") {
+        renderCombinationsForUace(catalogue);
+        return;
+    }
+
+    // Medical / UCE — existing behaviour (unchanged)
+    catalogue.style.display = "";
+
     const filtered = availableCourses.filter(
         course => course.category_id === selectedCategoryId
     );
 
     if (!filtered.length) {
-        catalogue.innerHTML = "<p>No courses in this category yet.</p>";
+        catalogue.innerHTML =
+            "<p>No courses in this category yet.</p>";
         return;
     }
 
     catalogue.innerHTML = filtered.map((course, index) => `
-        <article class="dashboard-card" style="animation-delay:${index * 0.05}s">
-            <div class="dashboard-icon">${String(index + 1).padStart(2, "0")}</div>
+        <article
+            class="dashboard-card"
+            style="animation-delay:${index * 0.05}s"
+        >
+            <div class="dashboard-icon">
+                ${String(index + 1).padStart(2, "0")}
+            </div>
+
             <h3>${escapeHTML(course.course_name)}</h3>
-            <p>${escapeHTML(course.description || "Access learning resources and revision materials.")}</p>
+
+            <p>
+                ${escapeHTML(
+                    course.description ||
+                    "Access learning resources and revision materials."
+                )}
+            </p>
+
             <button
                 type="button"
                 class="course-select-button"
@@ -607,130 +698,191 @@ function renderCatalogueForCategory(catalogue) {
 
     catalogue.querySelectorAll("[data-course-id]").forEach(button => {
         button.addEventListener("click", () => {
-            const course = availableCourses.find(item => item.id === button.dataset.courseId);
+            const course = availableCourses.find(
+                item => item.id === button.dataset.courseId
+            );
+
             if (course) selectCourse(course);
         });
     });
 }
 
-// ======================================
-// UACE COMBINATIONS CATALOGUE
-// ======================================
-
-function renderUACECombinations(catalogue) {
+function renderCombinationsForUace(catalogue) {
     if (!catalogue) return;
 
-    if (!availableUACECombinations.length) {
-        catalogue.innerHTML = "<p>No UACE combinations are currently available.</p>";
+    if (!availableCombinations.length) {
+        catalogue.style.display = "";
+        catalogue.innerHTML =
+            "<p>No UACE combinations are currently available.</p>";
         return;
     }
 
-    const categoryOrder = ["Science", "Arts", "Commercial & Mixed"];
-    const grouped = categoryOrder
-        .map(category => ({
-            category,
-            combinations: availableUACECombinations.filter(item => item.category === category)
-        }))
-        .filter(group => group.combinations.length);
+    // Inject combination-group styles once (no need to touch existing CSS files)
+    if (!document.getElementById("uace-dashboard-style")) {
+        const style = document.createElement("style");
+        style.id = "uace-dashboard-style";
+        style.textContent = `
+            .combination-groups { display: block; }
+            .combination-group { margin-bottom: 2rem; }
+            .combination-group:last-child { margin-bottom: 0; }
+            .combination-group-heading {
+                font-size: 0.95rem;
+                color: #dfff00;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                margin: 0.5rem 0 0.85rem;
+                font-weight: 800;
+            }
+            .combination-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+                gap: 1rem;
+            }
+            button.browse-materials-link {
+                font-family: inherit;
+                cursor: pointer;
+            }
+        `;
+        document.head.appendChild(style);
+    }
 
-    catalogue.innerHTML = grouped.map(group => `
-        <section class="uace-combination-group" style="margin-bottom:26px;">
-            <h2>${escapeHTML(group.category)}</h2>
-            <div class="uace-combination-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;">
-                ${group.combinations.map((combination, index) => `
-                    <article class="dashboard-card" style="animation-delay:${index * 0.03}s">
-                        <div class="dashboard-icon">${escapeHTML(combination.combination_code)}</div>
-                        <h3>${escapeHTML(combination.combination_code)}</h3>
-                        <p>${escapeHTML(combination.combination_name)}</p>
-                        <p><strong>Subjects</strong></p>
-                        <p>${(combination.subjects || []).map(escapeHTML).join(" • ")}</p>
-                        <button
-                            type="button"
-                            class="course-select-button"
-                            data-uace-combination-id="${escapeHTML(combination.id)}"
+    catalogue.style.display = "block";
+
+    const groups = ["Science", "Arts", "Commercial & Mixed"];
+    let html = '<div class="combination-groups">';
+
+    groups.forEach(group => {
+        const list = availableCombinations.filter(
+            combo => combo.category === group
+        );
+        if (!list.length) return;
+
+        html += `
+            <div class="combination-group">
+                <h3 class="combination-group-heading">${escapeHTML(group)}</h3>
+                <div class="combination-grid">
+                    ${list.map((combo, index) => `
+                        <article
+                            class="dashboard-card"
+                            style="animation-delay:${index * 0.05}s"
                         >
-                            Subscribe to ${escapeHTML(combination.combination_code)}
-                        </button>
-                    </article>
-                `).join("")}
+                            <div class="dashboard-icon">
+                                ${escapeHTML(combo.combination_code)}
+                            </div>
+                            <h3>${escapeHTML(combo.combination_name)}</h3>
+                            <p>${escapeHTML((combo.subjects || []).join(" · "))}</p>
+                            <button
+                                type="button"
+                                class="course-select-button"
+                                data-combination-id="${escapeHTML(combo.id)}"
+                            >
+                                View Subscription
+                            </button>
+                        </article>
+                    `).join("")}
+                </div>
             </div>
-        </section>
-    `).join("");
+        `;
+    });
 
-    catalogue.querySelectorAll("[data-uace-combination-id]").forEach(button => {
+    html += "</div>";
+    catalogue.innerHTML = html;
+
+    catalogue.querySelectorAll("[data-combination-id]").forEach(button => {
         button.addEventListener("click", () => {
-            const combination = availableUACECombinations.find(
-                item => item.id === button.dataset.uaceCombinationId
+            const combo = availableCombinations.find(
+                c => c.id === button.dataset.combinationId
             );
-            if (combination) selectUACECombination(combination);
+            if (combo) selectCombination(combo);
         });
     });
 }
 
 // ======================================
-// SELECT MEDICAL COURSE OR UACE COMBINATION
+// SELECT MEDICAL COURSE
 // ======================================
 
 function selectCourse(course) {
-    selectedTargetType = "medical";
-    activeCatalogueTab = "medical";
+    currentSelectionType = "course";
     selectedCourse = course;
     selectedCombination = null;
     selectedPlan = null;
 
-    updateCatalogueModeTabs();
+    const section =
+        document.getElementById("subscriptionSection");
 
-    const section = document.getElementById("subscriptionSection");
     if (!section) return;
 
     section.hidden = false;
 
-    const title = document.getElementById("selectedCourseName");
-    if (title) title.textContent = course.course_name;
+    document.getElementById(
+        "selectedCourseName"
+    ).textContent = course.course_name;
 
-    const summaryCourse = document.getElementById("summaryCourse");
-    if (summaryCourse) summaryCourse.textContent = course.course_name;
+    document.getElementById(
+        "summaryCourse"
+    ).textContent = course.course_name;
 
-    const summaryPlan = document.getElementById("summaryPlan");
-    if (summaryPlan) summaryPlan.textContent = "None";
+    document.getElementById(
+        "summaryPlan"
+    ).textContent = "None";
 
-    const summaryPrice = document.getElementById("summaryPrice");
-    if (summaryPrice) summaryPrice.textContent = "UGX 0";
+    document.getElementById(
+        "summaryPrice"
+    ).textContent = "UGX 0";
 
     updatePlanButtons();
+    renderPlans();
 
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
+    section.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
 }
 
-function selectUACECombination(combination) {
-    selectedTargetType = "uace";
-    activeCatalogueTab = "uace";
-    selectedCourse = null;
+// ======================================
+// SELECT UACE COMBINATION
+// ======================================
+
+function selectCombination(combination) {
+    currentSelectionType = "combination";
     selectedCombination = combination;
+    selectedCourse = null;
     selectedPlan = null;
 
-    updateCatalogueModeTabs();
+    const section =
+        document.getElementById("subscriptionSection");
 
-    const section = document.getElementById("subscriptionSection");
     if (!section) return;
 
     section.hidden = false;
 
-    const displayName = `${combination.combination_code} — ${combination.combination_name}`;
-    const title = document.getElementById("selectedCourseName");
-    if (title) title.textContent = displayName;
+    const label =
+        `${combination.combination_code} – ${combination.combination_name}`;
 
-    const summaryCourse = document.getElementById("summaryCourse");
-    if (summaryCourse) summaryCourse.textContent = displayName;
+    document.getElementById(
+        "selectedCourseName"
+    ).textContent = label;
 
-    const summaryPlan = document.getElementById("summaryPlan");
-    if (summaryPlan) summaryPlan.textContent = "None";
+    document.getElementById(
+        "summaryCourse"
+    ).textContent = label;
 
-    const summaryPrice = document.getElementById("summaryPrice");
-    if (summaryPrice) summaryPrice.textContent = "UGX 0";
+    document.getElementById(
+        "summaryPlan"
+    ).textContent = "None";
+
+    document.getElementById(
+        "summaryPrice"
+    ).textContent = "UGX 0";
 
     updatePlanButtons();
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
+    renderPlans();
+
+    section.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
 }
 
 // ======================================
@@ -738,9 +890,23 @@ function selectUACECombination(combination) {
 // ======================================
 
 function renderPlans() {
-    document.querySelectorAll(".plan-option").forEach(button => {
-        const planCode = getPlanCodeForSelection(button);
-        const plan = availablePlans.find(item => item.plan_code === planCode);
+    const type = currentSelectionType === "combination"
+        ? "combination"
+        : "course";
+
+    const codes = type === "combination"
+        ? ["UACE_MONTHLY", "UACE_YEARLY"]
+        : ["monthly", "yearly"];
+
+    document.querySelectorAll(".plan-option").forEach((button, index) => {
+        const code = codes[index];
+        if (!code) return;
+
+        button.dataset.plan = code;
+
+        const plan = availablePlans.find(
+            item => item.plan_code === code
+        );
 
         if (!plan) {
             button.disabled = true;
@@ -751,12 +917,21 @@ function renderPlans() {
         button.style.display = "flex";
         button.disabled = false;
 
+        const nameElement = button.querySelector(".plan-name");
+        if (nameElement) {
+            nameElement.textContent = plan.plan_name;
+        }
+
         const priceElement = button.querySelector("strong");
         const durationElement = button.querySelector("small");
 
-        if (priceElement) priceElement.textContent = formatUGX(plan.price_ugx);
+        if (priceElement) {
+            priceElement.textContent = formatUGX(plan.price_ugx);
+        }
+
         if (durationElement) {
-            durationElement.textContent = `${plan.duration_days} days of access`;
+            durationElement.textContent =
+                `${plan.duration_days} days of access`;
         }
     });
 }
@@ -770,20 +945,21 @@ function updatePlanButtons() {
         button.classList.remove("selected");
     });
 
-    renderPlans();
     hidePaymentSection();
     updateContinueButton();
 }
 
 function updateContinueButton() {
-    const button = document.getElementById("subscriptionContinue");
+    const button =
+        document.getElementById("subscriptionContinue");
+
     if (!button) return;
 
-    const hasTarget = selectedTargetType === "uace"
-        ? Boolean(selectedCombination)
-        : Boolean(selectedCourse);
+    const hasSelection = currentSelectionType === "combination"
+        ? (selectedCombination && selectedPlan)
+        : (selectedCourse && selectedPlan);
 
-    if (hasTarget && selectedPlan) {
+    if (hasSelection) {
         button.disabled = false;
         button.textContent = "Continue to Payment";
     } else {
@@ -793,13 +969,17 @@ function updateContinueButton() {
 }
 
 function hidePaymentSection() {
-    const section = document.getElementById("paymentSection");
+    const section =
+        document.getElementById("paymentSection");
+
     if (section) section.hidden = true;
 
     const form = document.getElementById("paymentForm");
+
     if (form) form.reset();
 
     const message = document.getElementById("paymentMessage");
+
     if (message) {
         message.textContent = "";
         message.className = "auth-message";
@@ -807,20 +987,30 @@ function hidePaymentSection() {
 }
 
 function openPaymentSection() {
-    const hasTarget = selectedTargetType === "uace"
-        ? Boolean(selectedCombination)
-        : Boolean(selectedCourse);
+    const hasSelection = currentSelectionType === "combination"
+        ? (selectedCombination && selectedPlan)
+        : (selectedCourse && selectedPlan);
 
-    if (!hasTarget || !selectedPlan) return;
+    if (!hasSelection) return;
 
-    const section = document.getElementById("paymentSection");
+    const section =
+        document.getElementById("paymentSection");
+
     if (!section) return;
 
-    const amount = document.getElementById("paymentAmount");
-    if (amount) amount.textContent = formatUGX(selectedPlan.price_ugx);
+    const amount =
+        document.getElementById("paymentAmount");
+
+    if (amount) {
+        amount.textContent = formatUGX(selectedPlan.price_ugx);
+    }
 
     section.hidden = false;
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    section.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
 }
 
 // ======================================
@@ -829,17 +1019,16 @@ function openPaymentSection() {
 
 document.querySelectorAll(".plan-option").forEach(button => {
     button.addEventListener("click", () => {
-        const hasTarget = selectedTargetType === "uace"
-            ? Boolean(selectedCombination)
-            : Boolean(selectedCourse);
+        if (!selectedCourse && !selectedCombination) return;
 
-        if (!hasTarget) return;
+        const plan = availablePlans.find(
+            item => item.plan_code === button.dataset.plan
+        );
 
-        const planCode = getPlanCodeForSelection(button);
-        const plan = availablePlans.find(item => item.plan_code === planCode);
         if (!plan) return;
 
         selectedPlan = plan;
+
         hidePaymentSection();
 
         document.querySelectorAll(".plan-option").forEach(item => {
@@ -848,18 +1037,21 @@ document.querySelectorAll(".plan-option").forEach(button => {
 
         button.classList.add("selected");
 
-        const summaryCourse = document.getElementById("summaryCourse");
-        if (summaryCourse) {
-            summaryCourse.textContent = selectedTargetType === "uace"
-                ? `${selectedCombination.combination_code} — ${selectedCombination.combination_name}`
-                : selectedCourse.course_name;
-        }
+        const name = currentSelectionType === "combination"
+            ? `${selectedCombination.combination_code} – ${selectedCombination.combination_name}`
+            : selectedCourse.course_name;
 
-        const summaryPlan = document.getElementById("summaryPlan");
-        if (summaryPlan) summaryPlan.textContent = plan.plan_name;
+        document.getElementById(
+            "summaryCourse"
+        ).textContent = name;
 
-        const summaryPrice = document.getElementById("summaryPrice");
-        if (summaryPrice) summaryPrice.textContent = formatUGX(plan.price_ugx);
+        document.getElementById(
+            "summaryPlan"
+        ).textContent = plan.plan_name;
+
+        document.getElementById(
+            "summaryPrice"
+        ).textContent = formatUGX(plan.price_ugx);
 
         updateContinueButton();
     });
@@ -869,22 +1061,17 @@ document.querySelectorAll(".plan-option").forEach(button => {
 // CONTINUE TO PAYMENT
 // ======================================
 
-const subscriptionContinue = document.getElementById("subscriptionContinue");
+const subscriptionContinue =
+    document.getElementById("subscriptionContinue");
 
 if (subscriptionContinue) {
     subscriptionContinue.addEventListener("click", () => {
-        const hasTarget = selectedTargetType === "uace"
-            ? Boolean(selectedCombination)
-            : Boolean(selectedCourse);
-
-        if (!hasTarget || !selectedPlan) return;
         openPaymentSection();
     });
 }
 
-
 // ======================================
-// PAYMENT SUBMISSION (MEDICAL + UACE)
+// PAYMENT SUBMISSION
 // ======================================
 
 const paymentForm = document.getElementById("paymentForm");
@@ -893,27 +1080,40 @@ if (paymentForm) {
     paymentForm.addEventListener("submit", async event => {
         event.preventDefault();
 
-        const paymentMessage = document.getElementById("paymentMessage");
-        const submitButton = document.getElementById("paymentSubmit");
+        const paymentMessage =
+            document.getElementById("paymentMessage");
 
-        const hasTarget = selectedTargetType === "uace"
-            ? Boolean(selectedCombination)
-            : Boolean(selectedCourse);
+        const submitButton =
+            document.getElementById("paymentSubmit");
 
-        if (!hasTarget || !selectedPlan) {
-            showMessage(paymentMessage, "Please select a course or UACE combination and a plan first.");
+        const hasSelection = currentSelectionType === "combination"
+            ? (selectedCombination && selectedPlan)
+            : (selectedCourse && selectedPlan);
+
+        if (!hasSelection) {
+            showMessage(
+                paymentMessage,
+                "Please select a course or combination and a plan first."
+            );
             return;
         }
 
-        const provider = document.getElementById("paymentProvider")?.value;
-        const reference = document.getElementById("transactionReference")?.value.trim();
+        const provider =
+            document.getElementById("paymentProvider").value;
+
+        const reference =
+            document.getElementById("transactionReference")
+                .value.trim();
 
         if (!provider) {
-            showMessage(paymentMessage, "Please select the network you used.");
+            showMessage(
+                paymentMessage,
+                "Please select the network you used."
+            );
             return;
         }
 
-        if (!/^[A-Za-z0-9\-_]{4,64}$/.test(reference || "")) {
+        if (!/^[A-Za-z0-9\-_]{4,64}$/.test(reference)) {
             showMessage(
                 paymentMessage,
                 "Transaction reference must be 4–64 letters, numbers, dashes or underscores."
@@ -922,18 +1122,18 @@ if (paymentForm) {
         }
 
         try {
-            if (submitButton) {
-                submitButton.disabled = true;
-                submitButton.textContent = "Submitting...";
-            }
+            submitButton.disabled = true;
+            submitButton.textContent = "Submitting...";
 
-            showMessage(paymentMessage, "Submitting your payment details...");
+            showMessage(
+                paymentMessage,
+                "Submitting your payment details..."
+            );
 
-            let data;
-            let error;
+            let data, error;
 
-            if (selectedTargetType === "uace") {
-                ({ data, error } = await supabase.rpc(
+            if (currentSelectionType === "combination") {
+                const result = await supabase.rpc(
                     "student_submit_uace_payment_v2",
                     {
                         p_combination_id: selectedCombination.id,
@@ -941,9 +1141,12 @@ if (paymentForm) {
                         p_payment_provider: provider,
                         p_transaction_reference: reference
                     }
-                ));
+                );
+
+                data = result.data;
+                error = result.error;
             } else {
-                ({ data, error } = await supabase.functions.invoke(
+                const result = await supabase.functions.invoke(
                     "student-submit-payment",
                     {
                         body: {
@@ -953,42 +1156,57 @@ if (paymentForm) {
                             transaction_reference: reference
                         }
                     }
-                ));
+                );
+
+                data = result.data;
+                error = result.error;
             }
 
             if (error) {
                 throw new Error(
                     data?.error ||
+                    data?.message ||
                     error.message ||
                     "Payment submission failed."
                 );
             }
 
             if (!data?.success) {
-                throw new Error(data?.error || data?.message || "Payment submission failed.");
+                throw new Error(
+                    data?.error ||
+                    data?.message ||
+                    "Payment submission failed."
+                );
             }
 
             showMessage(
                 paymentMessage,
-                data.message || "Payment submitted. Awaiting administrator verification.",
+                data.message ||
+                "Payment submitted. Awaiting administrator verification.",
                 "success"
             );
 
             paymentForm.reset();
 
-            const { data: sessionData } = await supabase.auth.getSession();
+            const { data: sessionData } =
+                await supabase.auth.getSession();
+
             if (sessionData?.session) {
                 await loadMyCourses(sessionData.session.user.id);
                 await loadLibraryCourses(sessionData.session.user.id);
             }
 
         } catch (error) {
-            console.error("Payment submission error:", error);
-            showMessage(paymentMessage, error.message || "Could not submit payment.");
+            showMessage(
+                paymentMessage,
+                error.message || "Could not submit payment."
+            );
+
         } finally {
             if (submitButton) {
                 submitButton.disabled = false;
-                submitButton.textContent = "Submit Payment for Verification";
+                submitButton.textContent =
+                    "Submit Payment for Verification";
             }
         }
     });
@@ -1002,16 +1220,29 @@ let librarySubscriptions = [];
 let libraryResources = [];
 let selectedLibraryCourse = null;
 
-const libraryCourse = document.getElementById("libraryCourse");
-const libraryResourceType = document.getElementById("libraryResourceType");
-const librarySearch = document.getElementById("librarySearch");
-const libraryYear = document.getElementById("libraryYear");
-const librarySemester = document.getElementById("librarySemester");
-const libraryUnit = document.getElementById("libraryUnit");
-const libraryResourceList = document.getElementById("libraryResourceList");
+const libraryCourse =
+    document.getElementById("libraryCourse");
+
+const libraryResourceType =
+    document.getElementById("libraryResourceType");
+
+const librarySearch =
+    document.getElementById("librarySearch");
+
+const libraryYear =
+    document.getElementById("libraryYear");
+
+const librarySemester =
+    document.getElementById("librarySemester");
+
+const libraryUnit =
+    document.getElementById("libraryUnit");
+
+const libraryResourceList =
+    document.getElementById("libraryResourceList");
 
 // ======================================
-// LOAD ACTIVE SUBSCRIPTIONS FOR LIBRARY
+// LOAD ACTIVE SUBSCRIBED COURSES (medical + UACE)
 // ======================================
 
 async function loadLibraryCourses(studentId) {
@@ -1038,66 +1269,75 @@ async function loadLibraryCourses(studentId) {
     if (error) {
         libraryResourceList.innerHTML =
             `<p class="library-message">Could not load your subscribed courses.</p>`;
+
         console.error("Library subscription error:", error);
         return;
     }
 
-    librarySubscriptions = (data || []).filter(isSubscriptionCurrentlyActive);
+    librarySubscriptions = (data || []).filter(
+        isSubscriptionCurrentlyActive
+    );
 
     const courseMap = new Map();
-    let hasActiveUACE = false;
+    let hasUace = false;
 
     librarySubscriptions.forEach(subscription => {
-        if (subscription.course_id && subscription.medical_courses?.id) {
-            const course = subscription.medical_courses;
+        const course = subscription.medical_courses;
+
+        if (subscription.course_id && course?.id) {
             courseMap.set(course.id, course);
         }
 
-        if (subscription.uace_combination_id && subscription.uace_combinations?.id) {
-            hasActiveUACE = true;
+        if (subscription.uace_combination_id) {
+            hasUace = true;
         }
     });
 
     const courses = Array.from(courseMap.values());
+    const totalOptions = courses.length + (hasUace ? 1 : 0);
 
-    const options = [
-        `<option value="">Select a course or programme</option>`,
-        ...courses.map(course => `
-            <option value="medical:${escapeHTML(course.id)}">
-                Medical: ${escapeHTML(course.course_name)}
-            </option>
-        `)
-    ];
+    if (totalOptions === 0) {
+        libraryCourse.innerHTML =
+            `<option value="">No active subscriptions</option>`;
 
-    if (hasActiveUACE) {
-        options.push(`<option value="uace:all">UACE: All subscribed subjects</option>`);
-    }
-
-    libraryCourse.innerHTML = options.join("");
-
-    if (!courses.length && !hasActiveUACE) {
-        libraryCourse.innerHTML = `<option value="">No active subscriptions</option>`;
         libraryResourceList.innerHTML = `
             <div class="library-empty">
                 <h3>Your learning library is waiting</h3>
                 <p>
-                    Subscribe to a Medical course or UACE combination to access
+                    Subscribe to a course to access its
                     notes, past papers and revision materials.
                 </p>
             </div>
         `;
+
         return;
     }
 
-    if (courses.length === 1 && !hasActiveUACE) {
-        libraryCourse.value = `medical:${courses[0].id}`;
-        await loadLibraryResources(libraryCourse.value);
-    } else if (!courses.length && hasActiveUACE) {
-        libraryCourse.value = "uace:all";
-        await loadLibraryResources("uace:all");
+    let optionsHTML = `<option value="">Select your course</option>`;
+
+    optionsHTML += courses.map(course => `
+        <option value="${escapeHTML(course.id)}">
+            ${escapeHTML(course.course_name)}
+        </option>
+    `).join("");
+
+    if (hasUace) {
+        optionsHTML += `<option value="__uace__">UACE — All subscribed subjects</option>`;
+    }
+
+    libraryCourse.innerHTML = optionsHTML;
+
+    if (totalOptions === 1) {
+        if (hasUace && courses.length === 0) {
+            libraryCourse.value = "__uace__";
+            await loadLibraryResources("__uace__");
+        } else if (courses.length === 1) {
+            libraryCourse.value = courses[0].id;
+            await loadLibraryResources(courses[0].id);
+        }
     } else {
         libraryResourceList.innerHTML =
-            `<p class="library-empty">Select a course or programme to view its learning materials.</p>`;
+            `<p class="library-empty">Select a course to view its learning materials.</p>`;
     }
 }
 
@@ -1114,51 +1354,49 @@ function resetLibraryFilters() {
 }
 
 // ======================================
-// LOAD MEDICAL OR UACE RESOURCES
+// LOAD COURSE OR UACE RESOURCES
 // ======================================
 
-async function loadLibraryResources(selection) {
-    if (!selection || !libraryResourceList) return;
+async function loadLibraryResources(courseOrSentinel) {
+    if (!courseOrSentinel || !libraryResourceList) return;
 
-    selectedLibraryCourse = selection;
+    selectedLibraryCourse = courseOrSentinel;
     libraryResources = [];
 
     libraryResourceList.innerHTML =
         `<p class="library-loading">Loading learning materials...</p>`;
 
+    const baseSelect = `
+        id,
+        course_id,
+        title,
+        description,
+        resource_type,
+        academic_year,
+        semester,
+        unit,
+        topic,
+        subject_name,
+        uace_combination_id,
+        storage_path,
+        file_size_bytes,
+        mime_type,
+        created_at
+    `;
+
     let query = supabase
         .from("learning_resources")
-        .select(`
-            id,
-            course_id,
-            uace_combination_id,
-            subject_name,
-            title,
-            description,
-            resource_type,
-            academic_year,
-            semester,
-            unit,
-            topic,
-            storage_path,
-            file_size_bytes,
-            mime_type,
-            created_at
-        `)
-        .eq("is_published", true);
+        .select(baseSelect)
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
 
-    if (selection.startsWith("medical:")) {
-        const courseId = selection.slice("medical:".length);
-        query = query.eq("course_id", courseId);
-    } else if (selection === "uace:all") {
-        // RLS checks that the logged-in student has an active subscription
-        // to at least one combination containing the resource subject.
-        query = query.is("course_id", null).not("uace_combination_id", "is", null);
+    if (courseOrSentinel === "__uace__") {
+        query = query.not("uace_combination_id", "is", null);
     } else {
-        return;
+        query = query.eq("course_id", courseOrSentinel);
     }
 
-    const { data, error } = await query.order("created_at", { ascending: false });
+    const { data, error } = await query;
 
     if (error) {
         libraryResourceList.innerHTML = `
@@ -1166,61 +1404,79 @@ async function loadLibraryResources(selection) {
                 Could not load learning materials. Please try again.
             </p>
         `;
+
         console.error("Learning resources error:", error);
         return;
     }
 
     libraryResources = data || [];
+
     populateLibraryFilters();
     renderLibraryResources();
 }
 
 // ======================================
-// POPULATE LIBRARY FILTERS
+// POPULATE FILTERS
 // ======================================
 
 function populateLibraryFilters() {
     if (libraryYear) {
-        const years = [...new Set(
-            libraryResources.map(resource => resource.academic_year).filter(Boolean)
-        )].sort();
+        const years = [
+            ...new Set(
+                libraryResources
+                    .map(resource => resource.academic_year)
+                    .filter(Boolean)
+            )
+        ].sort();
 
         libraryYear.innerHTML = `
             <option value="">All academic years</option>
             ${years.map(year => `
-                <option value="${escapeHTML(year)}">${escapeHTML(year)}</option>
+                <option value="${escapeHTML(year)}">
+                    ${escapeHTML(year)}
+                </option>
             `).join("")}
         `;
     }
 
     if (librarySemester) {
-        const semesters = [...new Set(
-            libraryResources.map(resource => resource.semester).filter(Boolean)
-        )].sort();
+        const semesters = [
+            ...new Set(
+                libraryResources
+                    .map(resource => resource.semester)
+                    .filter(Boolean)
+            )
+        ].sort();
 
         librarySemester.innerHTML = `
             <option value="">All semesters</option>
             ${semesters.map(semester => `
-                <option value="${escapeHTML(semester)}">${escapeHTML(semester)}</option>
+                <option value="${escapeHTML(semester)}">
+                    ${escapeHTML(semester)}
+                </option>
             `).join("")}
         `;
     }
 
     if (libraryUnit) {
-        const units = [...new Set(
-            libraryResources.map(resource => resource.unit).filter(Boolean)
-        )].sort();
+        const units = [
+            ...new Set(
+                libraryResources
+                    .map(resource => resource.unit)
+                    .filter(Boolean)
+            )
+        ].sort();
 
         libraryUnit.innerHTML = `
             <option value="">All units</option>
             ${units.map(unit => `
-                <option value="${escapeHTML(unit)}">${escapeHTML(unit)}</option>
+                <option value="${escapeHTML(unit)}">
+                    ${escapeHTML(unit)}
+                </option>
             `).join("")}
         `;
     }
 }
-
-
 
 // ======================================
 // FILTER RESOURCES
@@ -1236,37 +1492,37 @@ function getFilteredLibraryResources() {
     const unit = libraryUnit?.value || "";
 
     if (type) {
-        filtered = filtered.filter(resource =>
-            resource.resource_type === type
+        filtered = filtered.filter(
+            resource => resource.resource_type === type
         );
     }
 
     if (year) {
-        filtered = filtered.filter(resource =>
-            String(resource.academic_year) === year
+        filtered = filtered.filter(
+            resource => String(resource.academic_year) === year
         );
     }
 
     if (semester) {
-        filtered = filtered.filter(resource =>
-            String(resource.semester) === semester
+        filtered = filtered.filter(
+            resource => String(resource.semester) === semester
         );
     }
 
     if (unit) {
-        filtered = filtered.filter(resource =>
-            resource.unit === unit
+        filtered = filtered.filter(
+            resource => resource.unit === unit
         );
     }
 
     if (search) {
         filtered = filtered.filter(resource => {
             const text = [
-                resource.subject_name,
                 resource.title,
                 resource.description,
                 resource.topic,
                 resource.unit,
+                resource.subject_name,
                 resource.academic_year,
                 resource.semester
             ].join(" ").toLowerCase();
@@ -1301,9 +1557,7 @@ function formatFileSize(bytes) {
 
     if (!size || size <= 0) return "";
 
-    if (size < 1024) {
-        return `${size} bytes`;
-    }
+    if (size < 1024) return `${size} bytes`;
 
     if (size < 1024 * 1024) {
         return `${(size / 1024).toFixed(1)} KB`;
@@ -1335,7 +1589,8 @@ function renderLibraryResources() {
     }
 
     libraryResourceList.innerHTML = resources.map(resource => {
-        const typeLabel = getResourceTypeLabel(resource.resource_type);
+        const typeLabel =
+            getResourceTypeLabel(resource.resource_type);
 
         const metadata = [
             resource.subject_name,
@@ -1345,34 +1600,43 @@ function renderLibraryResources() {
             resource.topic
         ].filter(Boolean);
 
-        const fileSize = formatFileSize(resource.file_size_bytes);
+        const fileSize =
+            formatFileSize(resource.file_size_bytes);
 
         return `
             <article class="library-resource">
+
                 <div class="library-resource-type">
                     ${escapeHTML(typeLabel)}
                 </div>
 
                 <div class="library-resource-content">
+
                     <h3>${escapeHTML(resource.title)}</h3>
 
-                    ${resource.description ? `
-                        <p>${escapeHTML(resource.description)}</p>
-                    ` : ""}
+                    ${resource.description
+                        ? `<p>${escapeHTML(resource.description)}</p>`
+                        : ""
+                    }
 
-                    ${metadata.length ? `
-                        <div class="library-resource-meta">
-                            ${metadata.map(item => `
-                                <span>${escapeHTML(item)}</span>
-                            `).join("")}
-                        </div>
-                    ` : ""}
+                    ${metadata.length
+                        ? `
+                            <div class="library-resource-meta">
+                                ${metadata.map(item => `
+                                    <span>${escapeHTML(item)}</span>
+                                `).join("")}
+                            </div>
+                        `
+                        : ""
+                    }
 
-                    ${fileSize ? `
-                        <small>${escapeHTML(fileSize)}</small>
-                    ` : ""}
+                    ${fileSize
+                        ? `<small>${escapeHTML(fileSize)}</small>`
+                        : ""
+                    }
 
                     <div class="library-resource-actions">
+
                         <button
                             type="button"
                             class="library-open-button"
@@ -1390,7 +1654,9 @@ function renderLibraryResources() {
                         >
                             Download
                         </button>
+
                     </div>
+
                 </div>
             </article>
         `;
@@ -1439,7 +1705,6 @@ async function handleResourceAction(button) {
                 <title>Opening resource...</title>
                 <meta name="viewport" content="width=device-width, initial-scale=1">
             </head>
-
             <body style="font-family:Arial;padding:30px;text-align:center;">
                 <p>Opening your learning material...</p>
             </body>
@@ -1452,9 +1717,10 @@ async function handleResourceAction(button) {
     const originalText = button.textContent;
 
     button.disabled = true;
-    button.textContent = action === "download"
-        ? "Preparing download..."
-        : "Opening...";
+    button.textContent =
+        action === "download"
+            ? "Preparing download..."
+            : "Opening...";
 
     try {
         const { data, error } = await supabase.storage
@@ -1469,8 +1735,7 @@ async function handleResourceAction(button) {
 
         if (error || !data?.signedUrl) {
             throw new Error(
-                error?.message ||
-                "Could not create a secure resource link."
+                error?.message || "Could not create a secure resource link."
             );
         }
 
@@ -1507,33 +1772,34 @@ async function handleResourceAction(button) {
 }
 
 // ======================================
-// LIBRARY SELECTION AND FILTER EVENTS
+// LIBRARY COURSE SELECTION
 // ======================================
 
 if (libraryCourse) {
     libraryCourse.addEventListener("change", async () => {
-        const selection = libraryCourse.value;
+        const value = libraryCourse.value;
 
         resetLibraryFilters();
 
-        if (!selection) {
+        if (!value) {
             selectedLibraryCourse = null;
             libraryResources = [];
 
             if (libraryResourceList) {
-                libraryResourceList.innerHTML = `
-                    <p class="library-empty">
-                        Select a course or programme to view its materials.
-                    </p>
-                `;
+                libraryResourceList.innerHTML =
+                    `<p class="library-empty">Select a course to view its materials.</p>`;
             }
 
             return;
         }
 
-        await loadLibraryResources(selection);
+        await loadLibraryResources(value);
     });
 }
+
+// ======================================
+// LIBRARY FILTER EVENTS
+// ======================================
 
 [
     libraryResourceType,
@@ -1542,10 +1808,7 @@ if (libraryCourse) {
     libraryUnit
 ].forEach(control => {
     if (control) {
-        control.addEventListener(
-            "change",
-            renderLibraryResources
-        );
+        control.addEventListener("change", renderLibraryResources);
     }
 });
 
@@ -1560,7 +1823,8 @@ if (librarySearch) {
 // LOGOUT
 // ======================================
 
-const logoutButton = document.getElementById("logoutButton");
+const logoutButton =
+    document.getElementById("logoutButton");
 
 if (logoutButton) {
     logoutButton.addEventListener("click", async () => {
