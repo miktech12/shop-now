@@ -1146,20 +1146,18 @@ if (paymentForm) {
                 data = result.data;
                 error = result.error;
             } else {
-                const result = await supabase.functions.invoke(
-                    "student-submit-payment",
-                    {
-                        body: {
-                            course_id: selectedCourse.id,
-                            plan_id: selectedPlan.id,
-                            payment_provider: provider,
-                            transaction_reference: reference
-                        }
-                    }
-                );
+    const result = await supabase.rpc(
+        "student_submit_course_payment",
+        {
+            p_course_id: selectedCourse.id,
+            p_plan_id: selectedPlan.id,
+            p_payment_provider: provider,
+            p_transaction_reference: reference
+        }
+    );
 
-                data = result.data;
-                error = result.error;
+    data = result.data;
+    error = result.error;
             }
 
             if (error) {
