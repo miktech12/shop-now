@@ -8,6 +8,7 @@
   <title>UACE Resources | Pumeka Education</title>
 
   <link rel="stylesheet" href="../educationindex.css">
+  <link rel="stylesheet" href="../category-pages.css">
 </head>
 
 <body>
@@ -56,47 +57,25 @@
 
       <div class="section-heading">
         <h2>UACE Learning Resources</h2>
-        <p>Explore resources for your advanced-level subjects.</p>
+        <p>
+          Browse all UACE subjects (Senior 5 – Senior 6).
+          Choose a subject to subscribe.
+        </p>
       </div>
 
-      <div class="category-grid">
-
-        <div class="category">
-          <div class="category-icon">📐</div>
-          <h3>Mathematics</h3>
-          <p>Advanced mathematics notes, questions and past papers.</p>
-          <span class="explore">Coming Soon</span>
-        </div>
-
-        <div class="category">
-          <div class="category-icon">🧪</div>
-          <h3>Chemistry</h3>
-          <p>Advanced chemistry notes, practicals and revision.</p>
-          <span class="explore">Coming Soon</span>
-        </div>
-
-        <div class="category">
-          <div class="category-icon">⚡</div>
-          <h3>Physics</h3>
-          <p>Physics study materials, calculations and past papers.</p>
-          <span class="explore">Coming Soon</span>
-        </div>
-
-        <div class="category">
-          <div class="category-icon">🧬</div>
-          <h3>Biology</h3>
-          <p>Biology notes, diagrams and examination preparation.</p>
-          <span class="explore">Coming Soon</span>
-        </div>
-
-        <div class="category">
-          <div class="category-icon">📖</div>
-          <h3>Arts & Other Subjects</h3>
-          <p>Learning materials for additional advanced-level subjects.</p>
-          <span class="explore">Coming Soon</span>
-        </div>
-
+      <div class="category-search">
+        <input
+          type="search"
+          id="categorySearch"
+          placeholder="Search subjects (e.g. Physics, History, Economics...)"
+          aria-label="Search subjects"
+        >
       </div>
+
+      <div id="categoryCourseList" class="category-grid" data-category="uace">
+        <p class="category-loading">Loading subjects...</p>
+      </div>
+
     </div>
   </section>
 
@@ -108,6 +87,8 @@
     <span>Part of PUMEKA Uganda</span>
   </div>
 </footer>
+
+<script type="module" src="../category-courses.js"></script>
 
 </body>
 </html>
