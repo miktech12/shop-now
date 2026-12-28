@@ -337,7 +337,7 @@ async function loadMyCourses(studentId) {
         container.innerHTML = `
             <div class="subscription-item">
                 <h3>No subscribed courses yet</h3>
-                <p>Choose a medical course below to get started.</p>
+                <p>Choose a course below to get started.</p>
             </div>
         `;
         return;
@@ -345,7 +345,7 @@ async function loadMyCourses(studentId) {
 
     container.innerHTML = data.map(subscription => {
         const courseName =
-            subscription.medical_courses?.course_name || "Medical course";
+            subscription.medical_courses?.course_name || "Course";
 
         const planName =
             subscription.subscription_plans?.plan_name || "Subscription";
@@ -419,9 +419,11 @@ async function loadMyCourses(studentId) {
 // COURSE CATALOGUE
 // ======================================
 
+let availableCategories = [];
 let availableCourses = [];
 let availablePlans = [];
 
+let selectedCategoryId = null;
 let selectedCourse = null;
 let selectedPlan = null;
 
@@ -429,14 +431,34 @@ async function loadCourseCatalogue() {
     const catalogue =
         document.getElementById("courseCatalogue");
 
+    const tabsContainer =
+        document.getElementById("courseCategoryTabs");
+
     if (!catalogue) return;
+
+    const {
+        data: categories,
+        error: categoryError
+    } = await supabase
+        .from("education_categories")
+        .select("id, code, name, display_order")
+        .eq("is_available", true)
+        .order("display_order");
+
+    if (categoryError) {
+        catalogue.innerHTML =
+            "<p>Could not load categories. Please refresh.</p>";
+
+        console.error(categoryError);
+        return;
+    }
 
     const {
         data: courses,
         error: courseError
     } = await supabase
         .from("medical_courses")
-        .select("id, course_code, course_name, description")
+        .select("id, course_code, course_name, description, category_id")
         .eq("is_available", true)
         .order("course_name");
 
@@ -465,18 +487,78 @@ async function loadCourseCatalogue() {
         return;
     }
 
+    availableCategories = categories || [];
     availableCourses = courses || [];
     availablePlans = plans || [];
 
-    if (!availableCourses.length) {
+    if (!availableCategories.length) {
         catalogue.innerHTML =
-            "<p>No courses are currently available.</p>";
+            "<p>No categories are currently available.</p>";
         return;
     }
 
-    catalogue.innerHTML = availableCourses.map((course, index) => `
-        <article class="dashboard-card">
+    if (
+        !selectedCategoryId ||
+        !availableCategories.some(cat => cat.id === selectedCategoryId)
+    ) {
+        selectedCategoryId = availableCategories[0].id;
+    }
 
+    renderCategoryTabs(tabsContainer);
+    renderCatalogueForCategory(catalogue);
+    renderPlans();
+}
+
+function renderCategoryTabs(container) {
+    if (!container) return;
+
+    container.innerHTML = availableCategories.map(cat => `
+        <button
+            type="button"
+            class="category-tab ${cat.id === selectedCategoryId ? "active" : ""}"
+            data-category-id="${escapeHTML(cat.id)}"
+        >
+            ${escapeHTML(cat.name)}
+        </button>
+    `).join("");
+
+    container.querySelectorAll("[data-category-id]").forEach(button => {
+        button.addEventListener("click", () => {
+            selectedCategoryId = button.dataset.categoryId;
+
+            container.querySelectorAll(".category-tab").forEach(tab => {
+                tab.classList.toggle(
+                    "active",
+                    tab.dataset.categoryId === selectedCategoryId
+                );
+            });
+
+            const catalogue = document.getElementById("courseCatalogue");
+            if (catalogue) {
+                renderCatalogueForCategory(catalogue);
+            }
+        });
+    });
+}
+
+function renderCatalogueForCategory(catalogue) {
+    if (!catalogue) return;
+
+    const filtered = availableCourses.filter(
+        course => course.category_id === selectedCategoryId
+    );
+
+    if (!filtered.length) {
+        catalogue.innerHTML =
+            "<p>No courses in this category yet.</p>";
+        return;
+    }
+
+    catalogue.innerHTML = filtered.map((course, index) => `
+        <article
+            class="dashboard-card"
+            style="animation-delay:${index * 0.05}s"
+        >
             <div class="dashboard-icon">
                 ${String(index + 1).padStart(2, "0")}
             </div>
@@ -497,7 +579,6 @@ async function loadCourseCatalogue() {
             >
                 View Subscription
             </button>
-
         </article>
     `).join("");
 
@@ -510,8 +591,6 @@ async function loadCourseCatalogue() {
             if (course) selectCourse(course);
         });
     });
-
-    renderPlans();
 }
 
 // ======================================
@@ -909,7 +988,7 @@ async function loadLibraryCourses(studentId) {
             <div class="library-empty">
                 <h3>Your learning library is waiting</h3>
                 <p>
-                    Subscribe to a medical course to access its
+                    Subscribe to a course to access its
                     notes, past papers and revision materials.
                 </p>
             </div>
