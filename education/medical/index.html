@@ -12,6 +12,7 @@
 
   <link rel="stylesheet" href="../educationindex.css">
   <link rel="stylesheet" href="../education-auth.css">
+  <link rel="stylesheet" href="../category-pages.css">
 </head>
 
 <body>
@@ -85,7 +86,7 @@
     </div>
   </section>
 
-  <!-- SUBSCRIPTIONS -->
+  <!-- SUBSCRIPTIONS (now dynamic — loaded by category-courses.js) -->
   <section class="categories subscription-section" id="subscriptions">
 
     <div class="container">
@@ -99,182 +100,15 @@
         </p>
       </div>
 
-      <div class="subscription-grid">
-
-        <!-- CLINICAL MEDICINE -->
-        <article class="subscription-card">
-          <div class="subscription-icon">🩺</div>
-          <span class="subscription-tag">MEDICAL COURSE</span>
-          <h3>Clinical Medicine</h3>
-
-          <p class="subscription-description">
-            Clinical notes, patient management, practical guides,
-            past papers and examination revision materials.
-          </p>
-
-          <div class="subscription-pricing">
-            <div class="plan-row">
-              <div>
-                <span class="plan-name">Monthly</span>
-                <strong>UGX 10,000</strong>
-              </div>
-              <span class="plan-duration">30 days</span>
-            </div>
-
-            <div class="plan-row yearly">
-              <div>
-                <span class="plan-name">Yearly</span>
-                <strong>UGX 100,000</strong>
-              </div>
-              <span class="saving-badge">Save 20K</span>
-            </div>
-          </div>
-
-          <button class="btn primary subscription-action" disabled>
-            Subscribe Soon
-          </button>
-
-          <span class="access-note">
-            Access to Clinical Medicine resources only.
-          </span>
-        </article>
-
-        <!-- NURSING -->
-        <article class="subscription-card">
-          <div class="subscription-icon">👩‍⚕️</div>
-          <span class="subscription-tag">MEDICAL COURSE</span>
-          <h3>Nursing</h3>
-
-          <p class="subscription-description">
-            Nursing notes, clinical procedures, practical guides,
-            past papers and examination preparation materials.
-          </p>
-
-          <div class="subscription-pricing">
-            <div class="plan-row">
-              <div>
-                <span class="plan-name">Monthly</span>
-                <strong>UGX 10,000</strong>
-              </div>
-              <span class="plan-duration">30 days</span>
-            </div>
-
-            <div class="plan-row yearly">
-              <div>
-                <span class="plan-name">Yearly</span>
-                <strong>UGX 100,000</strong>
-              </div>
-              <span class="saving-badge">Save 20K</span>
-            </div>
-          </div>
-
-          <button class="btn primary subscription-action" disabled>
-            Subscribe Soon
-          </button>
-
-          <span class="access-note">
-            Access to Nursing resources only.
-          </span>
-        </article>
-
-        <!-- PHARMACY -->
-        <article class="subscription-card">
-          <div class="subscription-icon">💊</div>
-          <span class="subscription-tag">MEDICAL COURSE</span>
-          <h3>Pharmacy</h3>
-
-          <p class="subscription-description">
-            Pharmaceutical sciences, drug information,
-            dispensing notes, past papers and revision resources.
-          </p>
-
-          <div class="subscription-pricing">
-            <div class="plan-row">
-              <div>
-                <span class="plan-name">Monthly</span>
-                <strong>UGX 10,000</strong>
-              </div>
-              <span class="plan-duration">30 days</span>
-            </div>
-
-            <div class="plan-row yearly">
-              <div>
-                <span class="plan-name">Yearly</span>
-                <strong>UGX 100,000</strong>
-              </div>
-              <span class="saving-badge">Save 20K</span>
-            </div>
-          </div>
-
-          <button class="btn primary subscription-action" disabled>
-            Subscribe Soon
-          </button>
-
-          <span class="access-note">
-            Access to Pharmacy resources only.
-          </span>
-        </article>
-
-        <!-- MEDICAL LABORATORY -->
-        <article class="subscription-card">
-          <div class="subscription-icon">🔬</div>
-          <span class="subscription-tag">MEDICAL COURSE</span>
-          <h3>Medical Laboratory Technology</h3>
-
-          <p class="subscription-description">
-            Laboratory theory, practical procedures, clinical
-            chemistry, haematology, microbiology and past papers.
-          </p>
-
-          <div class="subscription-pricing">
-            <div class="plan-row">
-              <div>
-                <span class="plan-name">Monthly</span>
-                <strong>UGX 10,000</strong>
-              </div>
-              <span class="plan-duration">30 days</span>
-            </div>
-
-            <div class="plan-row yearly">
-              <div>
-                <span class="plan-name">Yearly</span>
-                <strong>UGX 100,000</strong>
-              </div>
-              <span class="saving-badge">Save 20K</span>
-            </div>
-          </div>
-
-          <button class="btn primary subscription-action" disabled>
-            Subscribe Soon
-          </button>
-
-          <span class="access-note">
-            Access to Medical Laboratory resources only.
-          </span>
-        </article>
-
-        <!-- OTHER ALLIED HEALTH -->
-        <article class="subscription-card coming-soon-card">
-          <div class="subscription-icon">🏥</div>
-          <span class="subscription-tag coming-tag">EXPANDING SOON</span>
-          <h3>Other Allied Health Courses</h3>
-
-          <p class="subscription-description">
-            More healthcare training programmes and learning
-            resources will be introduced as the platform expands.
-          </p>
-
-          <div class="coming-message">
-            <strong>Coming Soon</strong>
-            <span>More courses are on the way.</span>
-          </div>
-
-          <button class="btn subscription-action coming-button" disabled>
-            Not Available Yet
-          </button>
-        </article>
-
+      <div
+        id="categoryCourseList"
+        class="subscription-grid"
+        data-category="medical"
+        data-style="subscription"
+      >
+        <p class="category-loading">Loading courses...</p>
       </div>
+
     </div>
   </section>
 
@@ -296,8 +130,8 @@
           <span class="info-number">01</span>
           <h3>Choose Your Course</h3>
           <p>
-            Select Clinical Medicine, Nursing, Pharmacy or
-            Medical Laboratory Technology.
+            Select any of the medical and allied health courses
+            currently available.
           </p>
         </div>
 
@@ -340,7 +174,7 @@
         </div>
 
         <div class="policy-row">
-          <span>Planned payment methods</span>
+          <span>Payment methods</span>
           <strong>MTN MoMo & Airtel Money</strong>
         </div>
 
@@ -353,7 +187,7 @@
 
       <div class="subscription-status">
         <span class="status-dot"></span>
-        Subscription registration and payments are being prepared.
+        Subscriptions are live. Sign in to the dashboard to subscribe.
       </div>
 
     </div>
@@ -383,6 +217,8 @@
     <span>Part of PUMEKA Uganda</span>
   </div>
 </footer>
+
+<script type="module" src="../category-courses.js"></script>
 
 </body>
 </html>
