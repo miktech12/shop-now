@@ -1,0 +1,48 @@
+/* Category page enhancements — search box, empty state, subscribe link */
+
+.category-search {
+  margin-bottom: 1.75rem;
+}
+
+.category-search input {
+  width: 100%;
+  max-width: 520px;
+  padding: 0.9rem 1.1rem;
+  border-radius: 10px;
+  border: 1px solid #303239;
+  background: #191b20;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.category-search input::placeholder {
+  color: #a6a8ad;
+}
+
+.category-search input:focus {
+  border-color: #dfff00;
+  box-shadow: 0 0 0 3px rgba(223, 255, 0, 0.12);
+}
+
+.category-empty,
+.category-loading {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #a6a8ad;
+  padding: 2rem 1rem;
+  background: #191b20;
+  border: 1px dashed #303239;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+/* Make the "Subscribe" link render correctly on subscription cards */
+.subscription-action {
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
+}
