@@ -507,6 +507,30 @@ async function loadCourseCatalogue() {
     renderCategoryTabs(tabsContainer);
     renderCatalogueForCategory(catalogue);
     renderPlans();
+
+    // ---- Preselect from ?course=<uuid> (linked from category pages) ----
+    const params = new URLSearchParams(window.location.search);
+    const preselectId = params.get("course");
+
+    if (preselectId) {
+        const course = availableCourses.find(
+            item => item.id === preselectId
+        );
+
+        if (course) {
+            const courseCategory = availableCategories.find(
+                cat => cat.id === course.category_id
+            );
+
+            if (courseCategory && courseCategory.id !== selectedCategoryId) {
+                selectedCategoryId = courseCategory.id;
+                renderCategoryTabs(tabsContainer);
+                renderCatalogueForCategory(catalogue);
+            }
+
+            selectCourse(course);
+        }
+    }
 }
 
 function renderCategoryTabs(container) {
