@@ -1,55 +1,60 @@
-const courses = [
-  {
-    name: "Clinical Medicine",
-    category: "Medical & Allied Health",
-    description: "Notes, past papers and revision materials for clinical medicine students.",
-    link: "medical/"
-  },
-  {
-    name: "Nursing",
-    category: "Medical & Allied Health",
-    description: "Study resources, nursing notes and examination preparation.",
-    link: "medical/"
-  },
-  {
-    name: "Pharmacy",
-    category: "Medical & Allied Health",
-    description: "Pharmacy learning resources, notes and past papers.",
-    link: "medical/"
-  },
-  {
-    name: "Medical Laboratory Technology",
-    category: "Medical & Allied Health",
-    description: "Laboratory science notes, practicals and revision materials.",
-    link: "medical/"
-  },
-  {
-    name: "UCE",
-    category: "Secondary Education",
-    description: "O-Level notes, past papers and examination revision.",
-    link: "uce/"
-  },
-  {
-    name: "UACE",
-    category: "Secondary Education",
-    description: "A-Level study materials, past papers and revision.",
-    link: "uace/"
-  }
-];
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const SUPABASE_URL = "https://lvcpgeicrulwciiydtia.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_EPvtUTQN6dOtIWUj9fIzkQ_XbYDRo51";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const catalogue = document.getElementById("courseCatalogue");
 const searchInput = document.getElementById("courseSearch");
+
+let allCourses = [];
+let categoriesById = {};
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+function categoryLink(code) {
+  const map = {
+    medical: "/education/medical/",
+    uce: "/education/uce/",
+    uace: "/education/uace/"
+  };
+  return map[code] || "/education/";
+}
+
+function categoryName(code) {
+  const map = {
+    medical: "Medical & Allied Health",
+    uce: "UCE (O-Level)",
+    uace: "UACE (A-Level)"
+  };
+  return map[code] || "Course";
+}
 
 function displayCourses(search = "") {
   if (!catalogue) return;
 
   const query = search.trim().toLowerCase();
 
-  const filtered = courses.filter(course =>
-    `${course.name} ${course.category} ${course.description}`
-      .toLowerCase()
-      .includes(query)
-  );
+  const filtered = query
+    ? allCourses.filter(course => {
+        const text = [
+          course.course_name,
+          course.description || "",
+          course.categoryCode,
+          course.categoryName
+        ].join(" ").toLowerCase();
+        return text.includes(query);
+      })
+    : allCourses;
 
   catalogue.innerHTML = "";
 
@@ -67,30 +72,78 @@ function displayCourses(search = "") {
     const card = document.createElement("article");
     card.className = "course-card";
 
-    const heading = document.createElement("h3");
-    heading.textContent = course.name;
+    const categoryBadge = document.createElement("span");
+    categoryBadge.className = "course-category";
+    categoryBadge.textContent = categoryName(course.categoryCode);
 
-    const category = document.createElement("span");
-    category.className = "course-category";
-    category.textContent = course.category;
+    const heading = document.createElement("h3");
+    heading.textContent = course.course_name;
 
     const description = document.createElement("p");
-    description.textContent = course.description;
+    description.textContent = course.description || "";
 
     const link = document.createElement("a");
-    link.href = course.link;
+    link.href = categoryLink(course.categoryCode);
     link.className = "course-link";
     link.textContent = "Explore course →";
 
-    card.append(category, heading, description, link);
+    card.append(categoryBadge, heading, description, link);
     catalogue.appendChild(card);
   });
 }
 
-if (searchInput) {
-  searchInput.addEventListener("input", event => {
-    displayCourses(event.target.value);
+async function init() {
+  if (!catalogue) return;
+
+  catalogue.innerHTML = '<p class="no-courses">Loading courses...</p>';
+
+  const { data: categories, error: catError } = await supabase
+    .from("education_categories")
+    .select("id, code, name, display_order")
+    .eq("is_available", true)
+    .order("display_order");
+
+  if (catError || !categories) {
+    console.error("Categories load error:", catError);
+    catalogue.innerHTML =
+      '<p class="no-courses">Could not load courses. Please refresh.</p>';
+    return;
+  }
+
+  categoriesById = {};
+  categories.forEach(cat => {
+    categoriesById[cat.id] = cat;
   });
+
+  const { data: courses, error: coursesError } = await supabase
+    .from("medical_courses")
+    .select("id, course_code, course_name, description, category_id")
+    .eq("is_available", true)
+    .order("course_name");
+
+  if (coursesError || !courses) {
+    console.error("Courses load error:", coursesError);
+    catalogue.innerHTML =
+      '<p class="no-courses">Could not load courses. Please refresh.</p>';
+    return;
+  }
+
+  allCourses = courses.map(course => {
+    const category = categoriesById[course.category_id] || {};
+    return {
+      ...course,
+      categoryCode: category.code || "",
+      categoryName: category.name || ""
+    };
+  });
+
+  displayCourses();
+
+  if (searchInput) {
+    searchInput.addEventListener("input", event => {
+      displayCourses(event.target.value);
+    });
+  }
 }
 
-displayCourses();
+init();
