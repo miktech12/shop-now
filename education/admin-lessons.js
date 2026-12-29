@@ -5,6 +5,9 @@ const SUPABASE_ANON_KEY = "sb_publishable_EPvtUTQN6dOtIWUj9fIzkQ_XbYDRo51";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+const STORAGE_BUCKET = "learning-materials";
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+
 // DOM
 const adminMessage = document.getElementById("adminMessage");
 const lessonCategorySelect = document.getElementById("lessonCategorySelect");
@@ -32,6 +35,18 @@ const lessonCancelButton = document.getElementById("lessonCancelButton");
 const newLessonButton = document.getElementById("newLessonButton");
 const logoutButton = document.getElementById("logoutButton");
 
+// Image uploader DOM
+const lessonImageFile = document.getElementById("lessonImageFile");
+const lessonImageWidth = document.getElementById("lessonImageWidth");
+const lessonImageAlignment = document.getElementById("lessonImageAlignment");
+const lessonImageAlt = document.getElementById("lessonImageAlt");
+const lessonImageCaption = document.getElementById("lessonImageCaption");
+const lessonImagePreview = document.getElementById("lessonImagePreview");
+const lessonImagePreviewContainer = document.getElementById("lessonImagePreviewContainer");
+const insertLessonImageButton = document.getElementById("insertLessonImageButton");
+const clearLessonImageButton = document.getElementById("clearLessonImageButton");
+const imageUploadStatus = document.getElementById("imageUploadStatus");
+
 // State
 let currentCourseId = null;
 let currentCourseCode = "";
@@ -39,6 +54,8 @@ let currentLessons = [];
 let editingLessonId = null;
 let allCourses = [];
 let currentStructure = [];
+let selectedImageFile = null;
+let imagePreviewURL = null;
 
 // Helpers
 function escapeHTML(value) {
@@ -63,6 +80,14 @@ function showFormMessage(text, type = "") {
   lessonFormMessage.className = "admin-message " + type;
 }
 
+function showImageStatus(text, type = "") {
+  if (!imageUploadStatus) return;
+  imageUploadStatus.textContent = text;
+  imageUploadStatus.style.color =
+    type === "error" ? "#ff7777" :
+    type === "success" ? "#dfff00" : "#bbbbbb";
+}
+
 function slugify(text) {
   return String(text)
     .toLowerCase()
@@ -75,7 +100,227 @@ function slugify(text) {
 }
 
 // ---------------------------------------------------------------------------
-// Cascade helpers — populate and pre-select year / semester / unit dropdowns
+// IMAGE UPLOADER
+// ---------------------------------------------------------------------------
+
+function clearImageSelection() {
+  selectedImageFile = null;
+
+  if (lessonImageFile) {
+    lessonImageFile.value = "";
+  }
+
+  if (imagePreviewURL) {
+    URL.revokeObjectURL(imagePreviewURL);
+    imagePreviewURL = null;
+  }
+
+  if (lessonImagePreview) {
+    lessonImagePreview.removeAttribute("src");
+  }
+
+  lessonImagePreviewContainer?.classList.remove("visible");
+
+  if (lessonImageAlt) lessonImageAlt.value = "";
+  if (lessonImageCaption) lessonImageCaption.value = "";
+
+  showImageStatus("");
+}
+
+lessonImageFile?.addEventListener("change", () => {
+  const file = lessonImageFile.files?.[0];
+
+  if (!file) {
+    clearImageSelection();
+    return;
+  }
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    clearImageSelection();
+    showImageStatus("Choose a JPG, PNG or WEBP image.", "error");
+    return;
+  }
+
+  if (file.size > MAX_IMAGE_SIZE) {
+    clearImageSelection();
+    showImageStatus("Image is too large. Maximum size is 10 MB.", "error");
+    return;
+  }
+
+  if (imagePreviewURL) {
+    URL.revokeObjectURL(imagePreviewURL);
+  }
+
+  selectedImageFile = file;
+  imagePreviewURL = URL.createObjectURL(file);
+
+  lessonImagePreview.src = imagePreviewURL;
+  lessonImagePreview.alt = "Selected image preview";
+  lessonImagePreviewContainer.classList.add("visible");
+
+  if (!lessonImageAlt.value.trim()) {
+    lessonImageAlt.value = file.name
+      .replace(/\.[^.]+$/, "")
+      .replace(/[-_]/g, " ");
+  }
+
+  showImageStatus(
+    `${file.name} selected successfully.`
+  );
+});
+
+function getImageExtension(file) {
+  const extensions = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp"
+  };
+
+  return extensions[file.type];
+}
+
+function buildImageHTML(path, alt, caption, width, alignment) {
+  const safePath = escapeHTML(path);
+  const safeAlt = escapeHTML(alt);
+  const safeCaption = escapeHTML(caption);
+
+  const validWidths = ["25", "50", "75", "100"];
+  const safeWidth = validWidths.includes(width) ? width : "75";
+
+  const validAlignments = ["left", "center", "right"];
+  const safeAlignment = validAlignments.includes(alignment)
+    ? alignment
+    : "center";
+
+  return `
+<figure class="lesson-figure align-${safeAlignment}" data-pumeka-image="${safePath}" style="--image-width:${safeWidth}%;">
+  <img data-pumeka-image-src="${safePath}" alt="${safeAlt}" loading="lazy">
+  ${safeCaption ? `<figcaption>${safeCaption}</figcaption>` : ""}
+</figure>
+
+`;
+}
+
+async function uploadAndInsertLessonImage() {
+  if (!selectedImageFile) {
+    showImageStatus("Choose an image first.", "error");
+    return;
+  }
+
+  if (!currentCourseId) {
+    showImageStatus("Choose a course before uploading an image.", "error");
+    return;
+  }
+
+  if (!lessonContentInput) {
+    showImageStatus("Lesson editor could not be found.", "error");
+    return;
+  }
+
+  const file = selectedImageFile;
+  const extension = getImageExtension(file);
+
+  if (!extension) {
+    showImageStatus("Unsupported image format.", "error");
+    return;
+  }
+
+  const width = lessonImageWidth.value;
+  const alignment = lessonImageAlignment.value;
+  const alt = lessonImageAlt.value.trim();
+  const caption = lessonImageCaption.value.trim();
+
+  const fileName = `${crypto.randomUUID()}.${extension}`;
+
+  // Images are organised by course.
+  const filePath = `course-images/${currentCourseId}/${fileName}`;
+
+  insertLessonImageButton.disabled = true;
+  insertLessonImageButton.textContent = "Uploading...";
+
+  try {
+    showImageStatus("Uploading image to secure storage...");
+
+    const { data, error } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type
+      });
+
+    if (error) {
+      throw error;
+    }
+
+    const savedPath = data.path || filePath;
+
+    const imageHTML = buildImageHTML(
+      savedPath,
+      alt,
+      caption,
+      width,
+      alignment
+    );
+
+    // Insert at the exact current cursor position.
+    const start = lessonContentInput.selectionStart;
+    const end = lessonContentInput.selectionEnd;
+
+    lessonContentInput.setRangeText(
+      imageHTML,
+      start,
+      end,
+      "end"
+    );
+
+    lessonContentInput.focus();
+
+    const newCursorPosition = start + imageHTML.length;
+    lessonContentInput.setSelectionRange(
+      newCursorPosition,
+      newCursorPosition
+    );
+
+    showImageStatus(
+      "Image uploaded and inserted into your lesson. Remember to save the lesson.",
+      "success"
+    );
+
+    clearImageSelection();
+
+  } catch (error) {
+    console.error("Image upload error:", error);
+
+    showImageStatus(
+      `Image upload failed: ${error.message || "Check your storage permissions."}`,
+      "error"
+    );
+
+  } finally {
+    insertLessonImageButton.disabled = false;
+    insertLessonImageButton.textContent = "Upload & Insert Image";
+  }
+}
+
+insertLessonImageButton?.addEventListener(
+  "click",
+  uploadAndInsertLessonImage
+);
+
+clearLessonImageButton?.addEventListener(
+  "click",
+  clearImageSelection
+);
+
+// ---------------------------------------------------------------------------
+// Cascade helpers
 // ---------------------------------------------------------------------------
 
 function setSelectValue(select, value) {
@@ -106,6 +351,7 @@ function populateYearOptions() {
   if (!select) return;
 
   const years = [];
+
   currentStructure.forEach(row => {
     if (row.academic_year && !years.includes(row.academic_year)) {
       years.push(row.academic_year);
@@ -121,6 +367,7 @@ function populateYearOptions() {
   select.innerHTML =
     '<option value="">-- Select year --</option>' +
     years.map(y => `<option value="${escapeHTML(y)}">${escapeHTML(y)}</option>`).join("");
+
   select.disabled = false;
 }
 
@@ -135,8 +382,13 @@ function populateSemesterOptions(year) {
   }
 
   const semesters = [];
+
   currentStructure.forEach(row => {
-    if (row.academic_year === year && row.semester && !semesters.includes(row.semester)) {
+    if (
+      row.academic_year === year &&
+      row.semester &&
+      !semesters.includes(row.semester)
+    ) {
       semesters.push(row.semester);
     }
   });
@@ -150,6 +402,7 @@ function populateSemesterOptions(year) {
   select.innerHTML =
     '<option value="">-- Select semester --</option>' +
     semesters.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join("");
+
   select.disabled = false;
 }
 
@@ -170,6 +423,7 @@ function populateUnitOptions(year, semester) {
   }
 
   const units = [];
+
   currentStructure.forEach(row => {
     if (
       row.academic_year === year &&
@@ -190,6 +444,7 @@ function populateUnitOptions(year, semester) {
   select.innerHTML =
     '<option value="">-- Select unit --</option>' +
     units.map(u => `<option value="${escapeHTML(u)}">${escapeHTML(u)}</option>`).join("");
+
   select.disabled = false;
 }
 
@@ -204,11 +459,12 @@ function populateCascadeWithValues({ year, semester, unit }) {
     lessonYearInput?.value || "",
     lessonSemesterInput?.value || ""
   );
+
   setSelectValue(lessonUnitInput, unit);
 }
 
 // ---------------------------------------------------------------------------
-// Init
+// INIT
 // ---------------------------------------------------------------------------
 
 async function init() {
@@ -244,6 +500,7 @@ async function init() {
     );
 
     await loadCoursesAndCategories();
+
   } catch (error) {
     console.error("Lesson editor init error:", error);
     showMessage("Unexpected error while loading the editor.", "error");
@@ -265,18 +522,22 @@ async function loadCoursesAndCategories() {
       console.error("Categories load error:", catError);
       lessonCategorySelect.innerHTML = '<option value="">Could not load categories</option>';
       showMessage("Could not load categories.", "error");
+
     } else {
       lessonCategorySelect.innerHTML =
         '<option value="">-- Choose category --</option>' +
         (categories || []).map(cat => `
           <option value="${escapeHTML(cat.id)}">${escapeHTML(cat.name)}</option>
         `).join("");
+
       lessonCategorySelect.disabled = false;
     }
   }
 
   if (lessonCourseSelect) {
-    lessonCourseSelect.innerHTML = '<option value="">-- Select a category first --</option>';
+    lessonCourseSelect.innerHTML =
+      '<option value="">-- Select a category first --</option>';
+
     lessonCourseSelect.disabled = true;
   }
 
@@ -312,11 +573,17 @@ async function loadStructureForCourse(courseId) {
   currentStructure = data || [];
 }
 
+// ---------------------------------------------------------------------------
+// LESSONS
+// ---------------------------------------------------------------------------
+
 async function loadLessons(courseId) {
   currentCourseId = courseId;
+
   lessonsListSection.hidden = false;
   lessonsTable.innerHTML =
     `<tr><td colspan="5">Loading lessons...</td></tr>`;
+
   lessonsCountLabel.textContent = "";
 
   const { data, error } = await supabase
@@ -330,14 +597,17 @@ async function loadLessons(courseId) {
 
   if (error) {
     console.error("Lessons load error:", error);
+
     lessonsTable.innerHTML =
       `<tr><td colspan="5">Could not load lessons.</td></tr>`;
+
     return;
   }
 
   currentLessons = data || [];
 
   const n = currentLessons.length;
+
   lessonsCountLabel.textContent =
     `${n} lesson${n === 1 ? "" : "s"} in this course`;
 
@@ -349,11 +619,13 @@ async function loadLessons(courseId) {
         </td>
       </tr>
     `;
+
     return;
   }
 
   lessonsTable.innerHTML = currentLessons.map(lesson => {
     const metaParts = [];
+
     if (lesson.unit) metaParts.push(lesson.unit);
     if (lesson.topic) metaParts.push(lesson.topic);
 
@@ -364,12 +636,16 @@ async function loadLessons(courseId) {
     return `
       <tr>
         <td>${escapeHTML(lesson.display_order ?? 0)}</td>
+
         <td>
           <strong>${escapeHTML(lesson.title)}</strong><br>
           <small style="color:#888;">${escapeHTML(lesson.slug)}</small>
         </td>
+
         <td>${escapeHTML(metaParts.join(" · ")) || "—"}</td>
+
         <td>${lesson.is_published ? "Published" : "Draft"}</td>
+
         <td>
           <div class="payment-actions">
             <button
@@ -377,11 +653,13 @@ async function loadLessons(courseId) {
               class="payment-action-btn approve"
               data-edit-id="${escapeHTML(lesson.id)}"
             >Edit</button>
+
             <button
               type="button"
               class="payment-action-btn reject"
               data-delete-id="${escapeHTML(lesson.id)}"
             >Delete</button>
+
             ${previewUrl
               ? `<a class="preview-link" href="${previewUrl}" target="_blank" rel="noopener">Preview</a>`
               : ""
@@ -403,27 +681,44 @@ async function loadLessons(courseId) {
 
 function openNewForm() {
   editingLessonId = null;
+
   lessonIdInput.value = "";
   lessonFormHeading.textContent = "Create New Lesson";
+
   lessonForm.reset();
+
   lessonOrderInput.value = 0;
   lessonPublishedInput.checked = true;
 
-  populateCascadeWithValues({ year: "", semester: "", unit: "" });
+  populateCascadeWithValues({
+    year: "",
+    semester: "",
+    unit: ""
+  });
 
+  clearImageSelection();
   showFormMessage("");
+
   lessonFormSection.hidden = false;
-  lessonFormSection.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  lessonFormSection.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+
   lessonTitleInput.focus();
 }
 
 function openEditForm(lessonId) {
   const lesson = currentLessons.find(l => l.id === lessonId);
+
   if (!lesson) return;
 
   editingLessonId = lessonId;
+
   lessonIdInput.value = lessonId;
   lessonFormHeading.textContent = "Edit Lesson";
+
   lessonTitleInput.value = lesson.title || "";
   lessonSlugInput.value = lesson.slug || "";
   lessonSubtitleInput.value = lesson.subtitle || "";
@@ -438,18 +733,26 @@ function openEditForm(lessonId) {
     unit: lesson.unit || ""
   });
 
+  clearImageSelection();
   showFormMessage("");
+
   lessonFormSection.hidden = false;
-  lessonFormSection.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  lessonFormSection.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 }
 
 async function deleteLesson(lessonId) {
   const lesson = currentLessons.find(l => l.id === lessonId);
+
   if (!lesson) return;
 
   const ok = window.confirm(
     `Delete lesson "${lesson.title}"? This cannot be undone.`
   );
+
   if (!ok) return;
 
   const { error } = await supabase
@@ -459,7 +762,12 @@ async function deleteLesson(lessonId) {
 
   if (error) {
     console.error("Delete error:", error);
-    showMessage(`Could not delete lesson: ${error.message}`, "error");
+
+    showMessage(
+      `Could not delete lesson: ${error.message}`,
+      "error"
+    );
+
     return;
   }
 
@@ -475,27 +783,37 @@ async function deleteLesson(lessonId) {
 
 async function saveLesson(event) {
   event.preventDefault();
+
   showFormMessage("");
 
   const title = lessonTitleInput.value.trim();
+
   let slug = lessonSlugInput.value.trim().toLowerCase();
 
-  if (!slug && title) slug = slugify(title);
+  if (!slug && title) {
+    slug = slugify(title);
+  }
 
   if (!slug) {
-    showFormMessage("Enter a slug or a title to generate one.", "error");
+    showFormMessage(
+      "Enter a slug or a title to generate one.",
+      "error"
+    );
+
     return;
   }
 
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
     showFormMessage(
-      "Slug must contain only lowercase letters, numbers and hyphens (no leading/trailing hyphen).",
+      "Slug must contain only lowercase letters, numbers and hyphens.",
       "error"
     );
+
     return;
   }
 
   const content = lessonContentInput.value.trim();
+
   if (!content) {
     showFormMessage("Lesson content is required.", "error");
     return;
@@ -520,31 +838,47 @@ async function saveLesson(event) {
     lessonSaveButton.textContent = "Saving...";
 
     let result;
+
     if (editingLessonId) {
       result = await supabase
         .from("course_pages")
         .update(payload)
         .eq("id", editingLessonId);
+
     } else {
-      result = await supabase.from("course_pages").insert(payload);
+      result = await supabase
+        .from("course_pages")
+        .insert(payload);
     }
 
     if (result.error) {
       console.error("Save error:", result.error);
-      showFormMessage(`Could not save lesson: ${result.error.message}`, "error");
+
+      showFormMessage(
+        `Could not save lesson: ${result.error.message}`,
+        "error"
+      );
+
       return;
     }
 
     showFormMessage("Lesson saved.", "success");
+
     await loadLessons(currentCourseId);
+
     lessonFormSection.hidden = true;
     editingLessonId = null;
+
+    clearImageSelection();
+
   } catch (err) {
     console.error("Unexpected save error:", err);
+
     showFormMessage(
       `Unexpected error: ${err.message || "unknown"}`,
       "error"
     );
+
   } finally {
     lessonSaveButton.disabled = false;
     lessonSaveButton.textContent = "Save Lesson";
@@ -552,7 +886,7 @@ async function saveLesson(event) {
 }
 
 // ---------------------------------------------------------------------------
-// Event handlers
+// EVENT HANDLERS
 // ---------------------------------------------------------------------------
 
 lessonCategorySelect?.addEventListener("change", () => {
@@ -560,21 +894,28 @@ lessonCategorySelect?.addEventListener("change", () => {
 
   lessonsListSection.hidden = true;
   lessonFormSection.hidden = true;
+
   currentCourseId = null;
   currentCourseCode = "";
   currentStructure = [];
   editingLessonId = null;
 
   if (!categoryId) {
-    lessonCourseSelect.innerHTML = '<option value="">-- Select a category first --</option>';
+    lessonCourseSelect.innerHTML =
+      '<option value="">-- Select a category first --</option>';
+
     lessonCourseSelect.disabled = true;
     return;
   }
 
-  const filtered = allCourses.filter(c => c.category_id === categoryId);
+  const filtered = allCourses.filter(
+    c => c.category_id === categoryId
+  );
 
   if (filtered.length === 0) {
-    lessonCourseSelect.innerHTML = '<option value="">No courses in this category yet</option>';
+    lessonCourseSelect.innerHTML =
+      '<option value="">No courses in this category yet</option>';
+
     lessonCourseSelect.disabled = true;
     return;
   }
@@ -589,6 +930,7 @@ lessonCategorySelect?.addEventListener("change", () => {
         ${escapeHTML(course.course_name)}
       </option>
     `).join("");
+
   lessonCourseSelect.disabled = false;
 });
 
@@ -616,14 +958,20 @@ lessonCourseSelect?.addEventListener("change", async () => {
 
 lessonYearInput?.addEventListener("change", () => {
   populateSemesterOptions(lessonYearInput.value);
+
   lessonSemesterInput.selectedIndex = 0;
 
   populateUnitOptions(lessonYearInput.value, "");
+
   lessonUnitInput.selectedIndex = 0;
 });
 
 lessonSemesterInput?.addEventListener("change", () => {
-  populateUnitOptions(lessonYearInput.value, lessonSemesterInput.value);
+  populateUnitOptions(
+    lessonYearInput.value,
+    lessonSemesterInput.value
+  );
+
   lessonUnitInput.selectedIndex = 0;
 });
 
@@ -632,27 +980,37 @@ newLessonButton?.addEventListener("click", () => {
     showMessage("Choose a course first.", "error");
     return;
   }
+
   openNewForm();
 });
 
 lessonCancelButton?.addEventListener("click", () => {
   lessonFormSection.hidden = true;
   editingLessonId = null;
+
+  clearImageSelection();
   showFormMessage("");
 });
 
 lessonForm?.addEventListener("submit", saveLesson);
 
 lessonTitleInput?.addEventListener("blur", () => {
-  if (!lessonSlugInput.value.trim() && lessonTitleInput.value.trim()) {
-    lessonSlugInput.value = slugify(lessonTitleInput.value);
+  if (
+    !lessonSlugInput.value.trim() &&
+    lessonTitleInput.value.trim()
+  ) {
+    lessonSlugInput.value = slugify(
+      lessonTitleInput.value
+    );
   }
 });
 
 logoutButton?.addEventListener("click", async () => {
   logoutButton.disabled = true;
   logoutButton.textContent = "Logging out...";
+
   await supabase.auth.signOut();
+
   window.location.replace("/education/login.html");
 });
 
