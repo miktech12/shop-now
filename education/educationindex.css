@@ -601,8 +601,9 @@ footer {
     padding: 12px 16px;
     font-size: 12px;
   }
-  }
-  /* =========================================
+}
+
+/* =========================================
    MEDICAL SUBSCRIPTION CATALOGUE
 ========================================= */
 
@@ -872,7 +873,6 @@ footer {
   background: var(--yellow);
 }
 
-
 /* SUBSCRIPTION MOBILE RESPONSIVENESS */
 
 @media(max-width: 700px) {
@@ -919,3 +919,138 @@ footer {
 
 }
 
+/* =========================================
+   NAVIGATION: SUBSCRIBE BUTTON, MENU, PHONE BOTTOM BAR
+========================================= */
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.subscribe-btn {
+  background: var(--yellow);
+  color: var(--dark);
+  font-size: 13px;
+  font-weight: bold;
+  padding: 9px 16px;
+  border-radius: 6px;
+  transition: .2s ease;
+}
+
+.subscribe-btn:hover {
+  background: var(--white);
+}
+
+.more-menu {
+  display: none;
+  position: relative;
+}
+
+.more-menu summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--white);
+}
+
+.more-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-menu[open] summary {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  background: var(--dark2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px;
+}
+
+.menu-panel a {
+  padding: 11px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.menu-panel a:hover {
+  background: var(--dark3);
+  color: var(--yellow);
+}
+
+.bottom-nav {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--dark2);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.nav-icon {
+  font-size: 20px;
+  line-height: 1;
+  padding: 4px 14px;
+  border-radius: 14px;
+}
+
+.bottom-nav a.active {
+  color: var(--yellow);
+}
+
+.bottom-nav a.active .nav-icon {
+  background: rgba(223,255,0,.12);
+}
+
+@media(max-width: 700px) {
+
+  .desktop-links {
+    display: none;
+  }
+
+  .more-menu {
+    display: block;
+  }
+
+  .bottom-nav {
+    display: grid;
+  }
+
+  .has-bottom-nav {
+    padding-bottom: 72px;
+  }
+
+  .subscribe-btn {
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+
+}
