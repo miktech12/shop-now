@@ -292,7 +292,22 @@ function renderExam({ hasSubscription, exam }) {
 // ======================================
 
 async function recordStudyActivity(resourceId) {
-  if (!currentStudentId || !resourceId) return;
+  if (!currentStudentId) {
+    alert("Study activity not saved: the page has not loaded your login yet. Please reload the page.");
+    return;
+  }
+
+  if (!resourceId) {
+    alert("Study activity not saved: this resource has no ID.");
+    return;
+  }
+
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+
+  if (sessionError || !sessionData?.session) {
+    alert("Study activity not saved: this page lost your login session. Please reload the page.");
+    return;
+  }
 
   const { error } = await supabase
     .from("student_study_activity")
@@ -300,6 +315,7 @@ async function recordStudyActivity(resourceId) {
 
   if (error) {
     console.error("Could not record study activity:", error);
+    alert(`Study activity not saved: ${error.message} (code ${error.code || "none"})`);
     return;
   }
 
