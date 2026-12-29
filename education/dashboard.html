@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="education-auth.css">
   <link rel="stylesheet" href="browse-materials.css">
   <link rel="stylesheet" href="dashboard-enhancements.css">
+  <link rel="stylesheet" href="dashboard-progress.css">
 </head>
 
 <body>
@@ -48,6 +49,41 @@
       <div class="student-details">
         <span>Registered phone:</span>
         <strong id="studentPhone">Loading...</strong>
+      </div>
+
+      <div class="welcome-stats">
+
+        <div class="stat-tile">
+          <span class="stat-label">Study streak</span>
+          <span class="stat-value lime" id="streakCount">0</span>
+          <span class="stat-note">days in a row</span>
+          <div class="streak-days" id="streakDays" aria-hidden="true"></div>
+        </div>
+
+        <div class="stat-tile">
+          <span class="stat-label">Next examination</span>
+          <span class="stat-value" id="examCountdown">--</span>
+          <span class="stat-note" id="examName">Loading...</span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- CONTINUE LEARNING -->
+    <section class="progress-section" id="continueSection">
+      <div id="continueCard" class="progress-card">
+        <p class="progress-label">Continue learning</p>
+
+        <p id="continueEmpty" class="progress-empty">
+          Open a note or past paper and it will appear here.
+        </p>
+
+        <h3 id="continueTitle" class="progress-title" hidden></h3>
+        <p id="continueMeta" class="progress-meta" hidden></p>
+
+        <button id="continueButton" type="button" class="continue-button" hidden>
+          Continue
+        </button>
       </div>
     </section>
 
