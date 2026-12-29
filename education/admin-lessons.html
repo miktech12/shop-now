@@ -8,6 +8,134 @@
   <title>Lesson Pages | Pumeka Education Admin</title>
   <link rel="stylesheet" href="admin.css">
   <link rel="stylesheet" href="admin-lessons.css">
+
+  <style>
+    /* Lesson image uploader */
+    .lesson-image-tools {
+      margin: 18px 0;
+      padding: 18px;
+      background: #191b20;
+      border: 1px solid #34363d;
+      border-radius: 12px;
+    }
+
+    .lesson-image-tools h3 {
+      margin: 0 0 8px;
+      color: #dfff00;
+      font-size: 17px;
+    }
+
+    .lesson-image-tools > p {
+      margin: 0 0 16px;
+      color: #b8b8bd;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .image-tools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .image-tools-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .image-tools-grid input,
+    .image-tools-grid select {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 11px;
+      color: #fff;
+      background: #101114;
+      border: 1px solid #44464e;
+      border-radius: 7px;
+    }
+
+    .image-file-input {
+      grid-column: 1 / -1;
+    }
+
+    .image-preview-container {
+      display: none;
+      margin-top: 16px;
+      padding: 12px;
+      background: #101114;
+      border: 1px solid #34363d;
+      border-radius: 9px;
+    }
+
+    .image-preview-container.visible {
+      display: block;
+    }
+
+    .image-preview-container img {
+      display: block;
+      max-width: 100%;
+      max-height: 280px;
+      margin: 0 auto;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+
+    .image-preview-label {
+      margin-top: 8px;
+      color: #aaa;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .image-upload-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .image-upload-actions button {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    #insertLessonImageButton {
+      color: #101114;
+      background: #dfff00;
+    }
+
+    #clearLessonImageButton {
+      color: #fff;
+      background: #34363d;
+    }
+
+    #imageUploadStatus {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 600px) {
+      .image-tools-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .image-file-input {
+        grid-column: auto;
+      }
+
+      .image-upload-actions button {
+        flex: 1;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -99,7 +227,7 @@
       <div class="section-heading">
         <div>
           <h2 id="lessonFormHeading">Create New Lesson</h2>
-          <p>Content supports HTML: headings, paragraphs, lists, tables, images (via URLs), and blockquotes.</p>
+          <p>Write lessons using headings, paragraphs, lists, tables, images and blockquotes.</p>
         </div>
       </div>
 
@@ -173,6 +301,84 @@
             Published (visible to subscribed students)
           </label>
         </div>
+
+        <!-- LESSON IMAGE UPLOADER -->
+        <section class="lesson-image-tools" aria-labelledby="imageToolsHeading">
+          <h3 id="imageToolsHeading">Insert an Image into Your Lesson</h3>
+          <p>
+            Choose an image, adjust its size and alignment, then insert it
+            wherever your cursor is positioned in the lesson content.
+          </p>
+
+          <div class="image-tools-grid">
+
+            <label class="image-file-input">
+              Choose Image
+              <input
+                type="file"
+                id="lessonImageFile"
+                accept="image/jpeg,image/png,image/webp"
+              >
+            </label>
+
+            <label>
+              Image Width
+              <select id="lessonImageWidth">
+                <option value="25">25% — Small</option>
+                <option value="50">50% — Medium</option>
+                <option value="75" selected>75% — Large</option>
+                <option value="100">100% — Full width</option>
+              </select>
+            </label>
+
+            <label>
+              Image Alignment
+              <select id="lessonImageAlignment">
+                <option value="center" selected>Centre</option>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+              </select>
+            </label>
+
+            <label class="full-width">
+              Alternative Text
+              <input
+                type="text"
+                id="lessonImageAlt"
+                maxlength="250"
+                placeholder="Describe the image for accessibility"
+              >
+            </label>
+
+            <label class="full-width">
+              Image Caption (optional)
+              <input
+                type="text"
+                id="lessonImageCaption"
+                maxlength="300"
+                placeholder="e.g. Diagram showing the structure of the heart"
+              >
+            </label>
+
+          </div>
+
+          <div class="image-preview-container" id="lessonImagePreviewContainer">
+            <img id="lessonImagePreview" alt="Selected image preview">
+            <p class="image-preview-label">Image preview</p>
+          </div>
+
+          <div class="image-upload-actions">
+            <button type="button" id="insertLessonImageButton">
+              Upload & Insert Image
+            </button>
+
+            <button type="button" id="clearLessonImageButton">
+              Clear Selection
+            </button>
+          </div>
+
+          <p id="imageUploadStatus" role="status" aria-live="polite"></p>
+        </section>
 
         <label class="full-width">
           Lesson Content (HTML) *
