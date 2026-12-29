@@ -20,11 +20,13 @@ const logoutButton = document.getElementById("logoutButton");
 let activeSubscriptions = [];
 
 let state = {
-  mode: null, // "course" | "combination" | null
+  mode: null, // "course" | "combination" | "uce_class" | null
   courseId: null,
   course: null,
   combinationId: null,
   combination: null,
+  uceClassId: null,
+  uceClass: null,
   structure: [],
   resources: [],
   lessons: [],
@@ -221,11 +223,13 @@ async function loadSubscriptions(studentId) {
       id,
       course_id,
       uace_combination_id,
+      uce_class_id,
       status,
       starts_at,
       ends_at,
       medical_courses(id, course_code, course_name, description),
-      uace_combinations(id, combination_code, combination_name, subjects, category)
+      uace_combinations(id, combination_code, combination_name, subjects, category),
+      uce_classes(id, class_code, class_name)
     `)
     .eq("student_id", studentId)
     .eq("status", "active")
@@ -259,6 +263,16 @@ function getUniqueCombinationSubscriptions() {
   return Array.from(map.values());
 }
 
+function getUniqueClassSubscriptions() {
+  const map = new Map();
+  activeSubscriptions.forEach(s => {
+    if (s.uce_class_id && !map.has(s.uce_class_id)) {
+      map.set(s.uce_class_id, s);
+    }
+  });
+  return Array.from(map.values());
+}
+
 function findCourseSubscription(param) {
   const value = String(param || "");
   return (
@@ -279,8 +293,18 @@ function findCombinationSubscription(param) {
   );
 }
 
+function findClassSubscription(param) {
+  const value = String(param || "");
+  return (
+    activeSubscriptions.find(s => s.uce_class_id === value) ||
+    activeSubscriptions.find(s =>
+      (s.uce_classes?.class_code || "").toLowerCase() === value.toLowerCase()
+    )
+  );
+}
+
 // ======================================
-// COURSE DATA (Medical + UCE)
+// COURSE DATA (Medical + UCE subject legacy)
 // ======================================
 
 async function loadCourseData() {
@@ -405,6 +429,59 @@ async function loadCombinationData() {
 }
 
 // ======================================
+// UCE CLASS DATA
+// ======================================
+
+async function loadUceClassData() {
+  const classRow = state.uceClass;
+  state.structure = [];
+  state.resources = [];
+  state.lessons = [];
+  state.resourceById = new Map();
+  state.tree = null;
+
+  if (!classRow) return;
+
+  const className = classRow.class_name;
+
+  // "Senior 1"–"Senior 4" are unique to UCE, so filtering by academic_year
+  // is enough to scope to UCE subject courses. RLS on learning_resources
+  // additionally enforces that the student has an active class subscription.
+  const [structureRes, resourcesRes] = await Promise.all([
+    supabase
+      .from("curriculum_structure")
+      .select("academic_year, semester, unit, topic, display_order")
+      .eq("academic_year", className)
+      .eq("is_published", true)
+      .order("display_order", { ascending: true }),
+    supabase
+      .from("learning_resources")
+      .select(`
+        id, course_id, title, description, resource_type,
+        academic_year, semester, unit, topic,
+        storage_path, file_size_bytes, mime_type, created_at
+      `)
+      .eq("academic_year", className)
+      .eq("is_published", true)
+      .order("created_at", { ascending: false })
+  ]);
+
+  if (structureRes.error) console.error("Structure error:", structureRes.error);
+  if (resourcesRes.error) console.error("Resources error:", resourcesRes.error);
+
+  state.structure = structureRes.data || [];
+  state.resources = resourcesRes.data || [];
+  state.resourceById = new Map(state.resources.map(r => [r.id, r]));
+  state.tree = buildTree(state.structure, state.resources, []);
+
+  if (structureRes.error || resourcesRes.error) {
+    showPageMessage("Some class materials could not be loaded. Please refresh.", "error");
+  } else {
+    showPageMessage("");
+  }
+}
+
+// ======================================
 // NAVIGATION / URL
 // ======================================
 
@@ -412,10 +489,15 @@ function updateURL() {
   const params = new URLSearchParams();
   if (state.mode === "combination" && state.combinationId) {
     params.set("combination", state.combinationId);
+  } else if (state.mode === "uce_class" && state.uceClassId) {
+    params.set("class", state.uceClassId);
   } else if (state.mode === "course" && state.courseId) {
     params.set("course", state.courseId);
   }
-  if (state.selectedYear) params.set("year", state.selectedYear);
+  // Class mode implies year — do not include year in URL
+  if (state.mode !== "uce_class" && state.selectedYear) {
+    params.set("year", state.selectedYear);
+  }
   if (state.selectedSemester) params.set("semester", state.selectedSemester);
   if (state.selectedUnit) params.set("unit", state.selectedUnit);
 
@@ -431,6 +513,8 @@ function resetState() {
     course: null,
     combinationId: null,
     combination: null,
+    uceClassId: null,
+    uceClass: null,
     structure: [],
     resources: [],
     lessons: [],
@@ -455,6 +539,8 @@ async function selectCourse(courseId) {
   };
   state.combinationId = null;
   state.combination = null;
+  state.uceClassId = null;
+  state.uceClass = null;
   state.selectedYear = null;
   state.selectedSemester = null;
   state.selectedUnit = null;
@@ -486,6 +572,8 @@ async function selectCombination(combinationId) {
   };
   state.courseId = null;
   state.course = null;
+  state.uceClassId = null;
+  state.uceClass = null;
   state.selectedYear = null;
   state.selectedSemester = null;
   state.selectedUnit = null;
@@ -503,6 +591,41 @@ async function selectCombination(combinationId) {
   render();
 }
 
+async function selectUceClass(classId) {
+  const subscription = findClassSubscription(classId);
+  if (!subscription) return;
+
+  state.mode = "uce_class";
+  state.uceClassId = subscription.uce_class_id;
+  state.uceClass = subscription.uce_classes || {
+    id: subscription.uce_class_id,
+    class_code: "S1",
+    class_name: "Senior 1"
+  };
+  state.courseId = null;
+  state.course = null;
+  state.combinationId = null;
+  state.combination = null;
+  state.selectedYear = null;
+  state.selectedSemester = null;
+  state.selectedUnit = null;
+
+  updateURL();
+  courseSelectionSection.hidden = true;
+  lockedSection.hidden = true;
+  drillSection.hidden = false;
+
+  updatePageHeading();
+  renderBreadcrumb();
+
+  drillContent.innerHTML = `<p class="mc-empty">Loading class materials...</p>`;
+  await loadUceClassData();
+
+  // Class = year — auto-select so the Year step is skipped
+  state.selectedYear = state.uceClass?.class_name || null;
+  render();
+}
+
 // ======================================
 // RENDERING
 // ======================================
@@ -513,6 +636,10 @@ function updatePageHeading() {
       `${state.combination.combination_code || "UACE"} – ${state.combination.combination_name || ""}`;
     pageSubtitle.textContent =
       "Browse materials by year, term and subject.";
+  } else if (state.mode === "uce_class" && state.uceClass) {
+    pageTitle.textContent = `UCE ${state.uceClass.class_name || "Class"}`;
+    pageSubtitle.textContent =
+      "Browse materials by term and subject.";
   } else if (state.mode === "course" && state.course) {
     pageTitle.textContent = state.course.course_name || "Course Materials";
     pageSubtitle.textContent =
@@ -528,18 +655,19 @@ function renderCourseSelection() {
 
   pageTitle.textContent = "My Courses";
   pageSubtitle.textContent =
-    "Choose a subscribed course or UACE combination to browse by year, term/semester and subject.";
+    "Choose a subscribed course, UACE combination or UCE class to browse materials.";
 
   showPageMessage("");
 
   const courseSubs = getUniqueCourseSubscriptions();
   const comboSubs = getUniqueCombinationSubscriptions();
+  const classSubs = getUniqueClassSubscriptions();
 
-  if (!courseSubs.length && !comboSubs.length) {
+  if (!courseSubs.length && !comboSubs.length && !classSubs.length) {
     courseList.innerHTML = `
       <div class="mc-empty">
         <h3>No active subscriptions</h3>
-        <p>Subscribe to a course or UACE combination from your dashboard to unlock learning materials.</p>
+        <p>Subscribe to a course, UACE combination or UCE class from your dashboard to unlock learning materials.</p>
         <p><a href="/education/dashboard.html">Go to dashboard →</a></p>
       </div>
     `;
@@ -559,6 +687,27 @@ function renderCourseSelection() {
               <button type="button" class="mc-card" data-course-id="${escapeHTML(subscription.course_id)}">
                 <span class="mc-card-title">${escapeHTML(course.course_name || "Course")}</span>
                 <span class="mc-card-meta">${escapeHTML(course.description || "Open course materials")}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  if (classSubs.length) {
+    html += `
+      <div class="mc-section">
+        <h3 class="mc-section-title">UCE Classes</h3>
+        <div class="mc-grid">
+          ${classSubs.map(subscription => {
+            const cls = subscription.uce_classes || {};
+            const className = cls.class_name || "Class";
+            const classCode = cls.class_code || "";
+            return `
+              <button type="button" class="mc-card" data-class-id="${escapeHTML(subscription.uce_class_id)}">
+                <span class="mc-card-title">${escapeHTML(className)}</span>
+                <span class="mc-card-meta">UCE ${escapeHTML(classCode)} · All ${escapeHTML(className)} subjects</span>
               </button>
             `;
           }).join("")}
@@ -591,6 +740,9 @@ function renderCourseSelection() {
   courseList.querySelectorAll("[data-course-id]").forEach(button => {
     button.addEventListener("click", () => selectCourse(button.dataset.courseId));
   });
+  courseList.querySelectorAll("[data-class-id]").forEach(button => {
+    button.addEventListener("click", () => selectUceClass(button.dataset.classId));
+  });
   courseList.querySelectorAll("[data-combination-id]").forEach(button => {
     button.addEventListener("click", () => selectCombination(button.dataset.combinationId));
   });
@@ -608,16 +760,11 @@ function renderBreadcrumb() {
   parts.push(`<button type="button" class="mc-crumb" data-crumb="courses">My Courses</button>`);
   parts.push(`<span class="mc-crumb-sep">/</span>`);
 
-  const rootName = state.mode === "combination"
-    ? `${state.combination?.combination_code || "UACE"}`
-    : (state.course?.course_name || "Course");
-
-  if (state.selectedYear) {
-    parts.push(`<button type="button" class="mc-crumb" data-crumb="course">${escapeHTML(rootName)}</button>`);
-    parts.push(`<span class="mc-crumb-sep">/</span>`);
+  if (state.mode === "uce_class") {
+    const rootName = state.uceClass?.class_name || "Class";
 
     if (state.selectedSemester) {
-      parts.push(`<button type="button" class="mc-crumb" data-crumb="year">${escapeHTML(state.selectedYear)}</button>`);
+      parts.push(`<button type="button" class="mc-crumb" data-crumb="course">${escapeHTML(rootName)}</button>`);
       parts.push(`<span class="mc-crumb-sep">/</span>`);
 
       if (state.selectedUnit) {
@@ -628,10 +775,34 @@ function renderBreadcrumb() {
         parts.push(`<span class="mc-crumb-current">${escapeHTML(state.selectedSemester)}</span>`);
       }
     } else {
-      parts.push(`<span class="mc-crumb-current">${escapeHTML(state.selectedYear)}</span>`);
+      parts.push(`<span class="mc-crumb-current">${escapeHTML(rootName)}</span>`);
     }
   } else {
-    parts.push(`<span class="mc-crumb-current">${escapeHTML(rootName)}</span>`);
+    const rootName = state.mode === "combination"
+      ? `${state.combination?.combination_code || "UACE"}`
+      : (state.course?.course_name || "Course");
+
+    if (state.selectedYear) {
+      parts.push(`<button type="button" class="mc-crumb" data-crumb="course">${escapeHTML(rootName)}</button>`);
+      parts.push(`<span class="mc-crumb-sep">/</span>`);
+
+      if (state.selectedSemester) {
+        parts.push(`<button type="button" class="mc-crumb" data-crumb="year">${escapeHTML(state.selectedYear)}</button>`);
+        parts.push(`<span class="mc-crumb-sep">/</span>`);
+
+        if (state.selectedUnit) {
+          parts.push(`<button type="button" class="mc-crumb" data-crumb="semester">${escapeHTML(state.selectedSemester)}</button>`);
+          parts.push(`<span class="mc-crumb-sep">/</span>`);
+          parts.push(`<span class="mc-crumb-current">${escapeHTML(state.selectedUnit)}</span>`);
+        } else {
+          parts.push(`<span class="mc-crumb-current">${escapeHTML(state.selectedSemester)}</span>`);
+        }
+      } else {
+        parts.push(`<span class="mc-crumb-current">${escapeHTML(state.selectedYear)}</span>`);
+      }
+    } else {
+      parts.push(`<span class="mc-crumb-current">${escapeHTML(rootName)}</span>`);
+    }
   }
 
   breadcrumb.innerHTML = parts.join("");
@@ -648,18 +819,30 @@ function handleCrumb(level) {
     render();
     return;
   }
-  if (level === "course") {
-    state.selectedYear = null;
-    state.selectedSemester = null;
-    state.selectedUnit = null;
+
+  if (state.mode === "uce_class") {
+    if (level === "course") {
+      state.selectedSemester = null;
+      state.selectedUnit = null;
+    }
+    if (level === "semester") {
+      state.selectedUnit = null;
+    }
+  } else {
+    if (level === "course") {
+      state.selectedYear = null;
+      state.selectedSemester = null;
+      state.selectedUnit = null;
+    }
+    if (level === "year") {
+      state.selectedSemester = null;
+      state.selectedUnit = null;
+    }
+    if (level === "semester") {
+      state.selectedUnit = null;
+    }
   }
-  if (level === "year") {
-    state.selectedSemester = null;
-    state.selectedUnit = null;
-  }
-  if (level === "semester") {
-    state.selectedUnit = null;
-  }
+
   updateURL();
   render();
 }
@@ -682,6 +865,11 @@ function render() {
     return;
   }
 
+  // For UCE class mode, the class IS the year — auto-select it if not yet
+  if (state.mode === "uce_class" && !state.selectedYear && state.tree.years.length) {
+    state.selectedYear = state.tree.years[0].name;
+  }
+
   if (!state.selectedYear) {
     renderYearStep();
     return;
@@ -692,6 +880,9 @@ function render() {
     state.selectedYear = null;
     state.selectedSemester = null;
     state.selectedUnit = null;
+    if (state.mode === "uce_class" && state.tree.years.length) {
+      state.selectedYear = state.tree.years[0].name;
+    }
     renderYearStep();
     return;
   }
@@ -825,7 +1016,9 @@ function renderUnitStep(year, semester) {
     return;
   }
 
-  const unitLabel = state.mode === "combination" ? "Subject" : "Subject/Unit";
+  const unitLabel = (state.mode === "combination" || state.mode === "uce_class")
+    ? "Subject"
+    : "Subject/Unit";
 
   drillContent.innerHTML = `
     <div class="mc-step-header">
@@ -1060,7 +1253,7 @@ function renderLocked() {
   pageSubtitle.textContent = "You do not have an active subscription for this item.";
 
   lockedMessage.textContent =
-    "You do not have an active subscription for this course or combination. Return to your dashboard to subscribe.";
+    "You do not have an active subscription for this course, combination or class. Return to your dashboard to subscribe.";
 
   showPageMessage("");
 }
@@ -1073,11 +1266,12 @@ async function syncFromURL() {
   const params = new URLSearchParams(window.location.search);
   const courseParam = params.get("course");
   const combinationParam = params.get("combination");
+  const classParam = params.get("class");
   const yearParam = params.get("year");
   const semesterParam = params.get("semester");
   const unitParam = params.get("unit");
 
-  if (!courseParam && !combinationParam) {
+  if (!courseParam && !combinationParam && !classParam) {
     resetState();
     render();
     return;
@@ -1104,6 +1298,8 @@ async function syncFromURL() {
       };
       state.courseId = null;
       state.course = null;
+      state.uceClassId = null;
+      state.uceClass = null;
       state.selectedYear = null;
       state.selectedSemester = null;
       state.selectedUnit = null;
@@ -1111,6 +1307,42 @@ async function syncFromURL() {
     }
 
     state.selectedYear = yearParam || null;
+    state.selectedSemester = semesterParam || null;
+    state.selectedUnit = unitParam || null;
+    render();
+    return;
+  }
+
+  if (classParam) {
+    const subscription = findClassSubscription(classParam);
+    if (!subscription) {
+      resetState();
+      renderLocked();
+      return;
+    }
+
+    const classId = subscription.uce_class_id;
+
+    if (state.mode !== "uce_class" || state.uceClassId !== classId) {
+      state.mode = "uce_class";
+      state.uceClassId = classId;
+      state.uceClass = subscription.uce_classes || {
+        id: classId,
+        class_code: "S1",
+        class_name: "Senior 1"
+      };
+      state.courseId = null;
+      state.course = null;
+      state.combinationId = null;
+      state.combination = null;
+      state.selectedYear = null;
+      state.selectedSemester = null;
+      state.selectedUnit = null;
+      await loadUceClassData();
+    }
+
+    // Class mode implies year — ignore yearParam, always use class_name
+    state.selectedYear = state.uceClass?.class_name || null;
     state.selectedSemester = semesterParam || null;
     state.selectedUnit = unitParam || null;
     render();
@@ -1135,6 +1367,8 @@ async function syncFromURL() {
     };
     state.combinationId = null;
     state.combination = null;
+    state.uceClassId = null;
+    state.uceClass = null;
     state.selectedYear = null;
     state.selectedSemester = null;
     state.selectedUnit = null;
