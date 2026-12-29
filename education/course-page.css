@@ -833,3 +833,64 @@
   margin-top: 0;
   color: #60a5fa;
 }
+
+
+
+
+
+
+
+/* Pumeka Education lesson images */
+
+.lesson-content figure.lesson-figure {
+  width: var(--image-width, 100%);
+  max-width: 100%;
+  margin: 28px auto;
+  text-align: center;
+}
+
+.lesson-content figure.lesson-figure.align-left {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.lesson-content figure.lesson-figure.align-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.lesson-content figure.lesson-figure.align-right {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.lesson-content figure.lesson-figure img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+  margin: 0 auto;
+}
+
+.lesson-content figure.lesson-figure figcaption {
+  margin-top: 10px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #858995;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .lesson-content figure.lesson-figure {
+    width: 100% !important;
+    max-width: 100%;
+    margin: 22px auto;
+  }
+
+  .lesson-content figure.lesson-figure img {
+    width: 100%;
+    height: auto;
+  }
+}
