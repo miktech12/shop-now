@@ -8,6 +8,26 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const catalogue = document.getElementById("courseCatalogue");
 const searchInput = document.getElementById("courseSearch");
 
+const UACE_LINK = "https://www.pumeka.com/education/uace/";
+
+// Fixed UACE subjects shown instead of the UACE rows from the database
+const uaceSubjects = [
+  {
+    course_name: "Sciences",
+    description: "Advanced level resources, revision notes, past papers and examination preparation.",
+    categoryCode: "uace",
+    categoryName: "UACE (A-Level)",
+    link: UACE_LINK
+  },
+  {
+    course_name: "Arts",
+    description: "Advanced level resources, revision notes, past papers and examination preparation.",
+    categoryCode: "uace",
+    categoryName: "UACE (A-Level)",
+    link: UACE_LINK
+  }
+];
+
 let allCourses = [];
 let categoriesById = {};
 
@@ -83,7 +103,7 @@ function displayCourses(search = "") {
     description.textContent = course.description || "";
 
     const link = document.createElement("a");
-    link.href = categoryLink(course.categoryCode);
+    link.href = course.link;
     link.className = "course-link";
     link.textContent = "Explore course →";
 
@@ -128,14 +148,21 @@ async function init() {
     return;
   }
 
-  allCourses = courses.map(course => {
-    const category = categoriesById[course.category_id] || {};
-    return {
-      ...course,
-      categoryCode: category.code || "",
-      categoryName: category.name || ""
-    };
-  });
+  // Keep Medical and UCE courses from the database; UACE rows are replaced by the fixed subjects
+  const databaseCourses = courses
+    .map(course => {
+      const category = categoriesById[course.category_id] || {};
+      const code = category.code || "";
+      return {
+        ...course,
+        categoryCode: code,
+        categoryName: category.name || "",
+        link: categoryLink(code)
+      };
+    })
+    .filter(course => course.categoryCode !== "uace");
+
+  allCourses = [...databaseCourses, ...uaceSubjects];
 
   displayCourses();
 
