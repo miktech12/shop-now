@@ -1,0 +1,155 @@
+/* =========================================
+   DASHBOARD PROGRESS: STATS, CONTINUE, STREAK
+========================================= */
+
+.welcome-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.stat-tile {
+  background: #101114;
+  border: 1px solid #303239;
+  border-radius: 10px;
+  padding: 14px;
+  min-width: 0;
+}
+
+.stat-label {
+  display: block;
+  color: #a6a8ad;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  display: block;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: bold;
+  line-height: 1.2;
+}
+
+.stat-value.lime {
+  color: #dfff00;
+}
+
+.stat-note {
+  display: block;
+  color: #a6a8ad;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.streak-days {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.streak-day {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #303239;
+}
+
+.streak-day.done {
+  background: #dfff00;
+}
+
+.streak-day.today {
+  outline: 1px solid #dfff00;
+  outline-offset: 2px;
+}
+
+.progress-section {
+  margin-bottom: 40px;
+}
+
+.progress-card {
+  background: #191b20;
+  border: 1px solid #303239;
+  border-radius: 14px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progress-label {
+  color: #dfff00;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.progress-title {
+  color: #ffffff;
+  font-size: 20px;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.progress-meta {
+  color: #a6a8ad;
+  font-size: 14px;
+  margin: 0;
+}
+
+.progress-empty {
+  color: #a6a8ad;
+  font-size: 14px;
+  margin: 0;
+}
+
+.continue-button {
+  align-self: flex-start;
+  min-height: 46px;
+  margin-top: 8px;
+  padding: 12px 20px;
+  background: #dfff00;
+  color: #101114;
+  border: none;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.continue-button:hover {
+  background: #ffffff;
+}
+
+.continue-button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .welcome-stats {
+    gap: 10px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+  }
+
+  .progress-card {
+    padding: 20px;
+  }
+
+  .progress-title {
+    font-size: 18px;
+  }
+
+  .continue-button {
+    width: 100%;
+    align-self: stretch;
+  }
+}
