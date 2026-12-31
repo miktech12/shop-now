@@ -696,6 +696,17 @@ async function loadLessonPage() {
     top: 0,
     behavior: "instant"
   });
+
+  // 8. Interactive quizzes: loaded only when a lesson contains one.
+  // Runs after the lesson is visible, so a slow quiz load cannot block reading.
+  if (lessonContent.querySelector("[data-pumeka-quiz]")) {
+    try {
+      const { initQuizzes } = await import("/education/quizzes/quiz-engine.js");
+      initQuizzes(lessonContent);
+    } catch (quizError) {
+      console.error("Quiz could not load:", quizError);
+    }
+  }
 }
 
 // Controls.
