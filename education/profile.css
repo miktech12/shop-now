@@ -1,0 +1,254 @@
+/* ============================================================
+   PUMEKA EDUCATION — PROFILE PAGE
+   Extra styles on top of dashboard.css
+   ============================================================ */
+
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  padding: var(--s-6);
+  background: var(--dark);
+  color: var(--text-on-dark);
+  border-radius: var(--r-xl);
+  margin-bottom: var(--s-6);
+  box-shadow: var(--shadow-md);
+  flex-wrap: wrap;
+  position: relative;
+  overflow: hidden;
+}
+
+.profile-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(600px 300px at 90% 0%, rgba(223,255,0,.14), transparent 65%),
+    radial-gradient(500px 400px at 5% 100%, rgba(223,255,0,.05), transparent 60%);
+  pointer-events: none;
+}
+
+.profile-avatar-large {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  background: var(--lime);
+  color: var(--dark);
+  display: grid;
+  place-items: center;
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.profile-hero-text {
+  flex: 1;
+  min-width: 200px;
+  position: relative;
+  z-index: 1;
+}
+
+.profile-hero-text h1 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  margin: 0 0 4px;
+  color: var(--text-on-dark);
+}
+
+.profile-hero-text p {
+  font-size: .88rem;
+  color: var(--text-on-dark-2);
+  margin: 0;
+}
+
+.profile-back-btn {
+  background: rgba(255,255,255,.08);
+  color: var(--text-on-dark);
+  border: 1px solid rgba(255,255,255,.18);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.profile-back-btn:hover {
+  background: rgba(255,255,255,.14);
+  border-color: rgba(255,255,255,.28);
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: var(--s-4);
+  margin-bottom: var(--s-7);
+}
+
+.info-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  margin: 0;
+}
+
+.info-list > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-3);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.info-list > div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.info-list dt {
+  font-size: .72rem;
+  color: var(--text-3);
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.info-list dd {
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 60%;
+}
+
+.info-list dd.mono {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: .72rem;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.profile-desc {
+  font-size: .84rem;
+  color: var(--text-2);
+  line-height: 1.55;
+  margin: 0 0 var(--s-4);
+}
+
+.profile-hint {
+  font-size: .74rem;
+  color: var(--text-3);
+  margin: var(--s-2) 0 0;
+  text-align: center;
+}
+
+.history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.history-row:first-child { padding-top: 0; }
+.history-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.history-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.history-main strong {
+  font-size: .88rem;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-main span {
+  font-size: .76rem;
+  color: var(--text-3);
+}
+
+.history-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.history-meta small {
+  font-size: .72rem;
+  color: var(--text-3);
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-hero {
+    flex-direction: column;
+    text-align: center;
+    align-items: center;
+  }
+
+  .profile-hero-text {
+    text-align: center;
+    min-width: auto;
+  }
+
+  .profile-back-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 640px) {
+  .profile-avatar-large {
+    width: 60px;
+    height: 60px;
+    font-size: 1.4rem;
+    border-radius: 16px;
+  }
+
+  .profile-hero-text h1 {
+    font-size: 1.3rem;
+  }
+
+  .profile-hero-text p {
+    font-size: .82rem;
+  }
+
+  .info-list dd {
+    max-width: 55%;
+  }
+
+  .history-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-2);
+  }
+
+  .history-meta {
+    align-items: flex-start;
+    flex-direction: row;
+    gap: var(--s-3);
+  }
+}
