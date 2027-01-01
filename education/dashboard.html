@@ -2,319 +2,270 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#101114">
-
-  <meta name="description" content="Access your Pumeka Education courses, study notes, past papers and learning resources.">
-
-  <title>Student Dashboard | Pumeka Education</title>
-
-  <link rel="stylesheet" href="education-auth.css">
-  <link rel="stylesheet" href="browse-materials.css">
-  <link rel="stylesheet" href="dashboard-enhancements.css">
-  <link rel="stylesheet" href="dashboard-progress.css">
+  <title>Dashboard | Pumeka Education</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
 </head>
-
 <body>
 
-  <header class="dashboard-header">
-    <a href="/education/" class="auth-logo">
-      PUMEKA<span> EDUCATION</span>
-    </a>
+  <!-- MOBILE DRAWER OVERLAY -->
+  <div class="drawer-overlay" id="drawerOverlay" aria-hidden="true"></div>
 
-    <div class="dashboard-header-actions">
-      <a href="/education/reset-password.html" class="change-password-button">
-        Change Password
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="sidebar-brand">
+      <a href="/education/" class="brand-link">
+        <span class="brand-mark">P</span>
+        <span class="brand-text">
+          <strong>PUMEKA</strong>
+          <small>Student Portal</small>
+        </span>
       </a>
+      <button class="sidebar-close" id="sidebarClose" aria-label="Close navigation">✕</button>
+    </div>
 
-      <button id="logoutButton" class="logout-button">
-        Log out
+    <nav class="sidebar-nav" aria-label="Dashboard sections">
+      <a href="#" class="nav-item active" data-section="dashboard">
+        <span class="nav-icon" aria-hidden="true">◈</span> Dashboard
+      </a>
+      <a href="#courses" class="nav-item" data-section="courses">
+        <span class="nav-icon" aria-hidden="true">▤</span> My Courses
+      </a>
+      <a href="#schedule" class="nav-item" data-section="schedule">
+        <span class="nav-icon" aria-hidden="true">◷</span> Study Schedule
+      </a>
+      <a href="#assignments" class="nav-item" data-section="assignments">
+        <span class="nav-icon" aria-hidden="true">✎</span> Assignments
+      </a>
+      <a href="#resources" class="nav-item" data-section="resources">
+        <span class="nav-icon" aria-hidden="true">▣</span> Learning Resources
+      </a>
+      <a href="#papers" class="nav-item" data-section="papers">
+        <span class="nav-icon" aria-hidden="true">▦</span> Past Papers
+      </a>
+      <a href="#quizzes" class="nav-item" data-section="quizzes">
+        <span class="nav-icon" aria-hidden="true">✓</span> Quizzes & Assessments
+      </a>
+      <a href="#messages" class="nav-item" data-section="messages">
+        <span class="nav-icon" aria-hidden="true">✉</span> Messages
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="#" class="nav-item nav-item-muted">
+        <span class="nav-icon" aria-hidden="true">?</span> Help & Support
+      </a>
+      <a href="#" class="nav-item nav-item-muted">
+        <span class="nav-icon" aria-hidden="true">⚙</span> Account Settings
+      </a>
+      <button class="nav-item nav-item-muted logout-btn" id="logoutBtn">
+        <span class="nav-icon" aria-hidden="true">⏻</span> Logout
       </button>
     </div>
-  </header>
+  </aside>
 
-  <main class="dashboard-container">
+  <!-- MAIN -->
+  <div class="main-wrap" id="mainWrap">
 
-    <!-- WELCOME -->
-    <section class="welcome-card">
-      <p class="auth-label">STUDENT DASHBOARD</p>
-
-      <h1>Welcome, <span id="studentName">Student</span>!</h1>
-
-      <p>
-        Your learning journey starts here. Access your courses,
-        revision materials and learning resources.
-      </p>
-
-      <div class="student-details">
-        <span>Registered phone:</span>
-        <strong id="studentPhone">Loading...</strong>
-      </div>
-
-      <div class="welcome-stats">
-
-        <div class="stat-tile">
-          <span class="stat-label">Study streak</span>
-          <span class="stat-value lime" id="streakCount">0</span>
-          <span class="stat-note">days in a row</span>
-          <div class="streak-days" id="streakDays" aria-hidden="true"></div>
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn" aria-label="Open navigation" aria-expanded="false">☰</button>
+        <div class="breadcrumb">
+          <span class="breadcrumb-root">Student Portal</span>
+          <span class="breadcrumb-sep">/</span>
+          <span class="breadcrumb-current">Dashboard</span>
         </div>
+      </div>
 
-        <div class="stat-tile">
-          <span class="stat-label">Next examination</span>
-          <span class="stat-value" id="examCountdown">--</span>
-          <span class="stat-note" id="examName">Loading...</span>
+      <div class="topbar-center">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input type="search" id="globalSearch" placeholder="Search courses, resources…" aria-label="Search">
         </div>
-
-      </div>
-    </section>
-
-    <!-- CONTINUE LEARNING -->
-    <section class="progress-section" id="continueSection">
-      <div id="continueCard" class="progress-card">
-        <p class="progress-label">Continue learning</p>
-
-        <p id="continueEmpty" class="progress-empty">
-          Open a note or past paper and it will appear here.
-        </p>
-
-        <h3 id="continueTitle" class="progress-title" hidden></h3>
-        <p id="continueMeta" class="progress-meta" hidden></p>
-
-        <button id="continueButton" type="button" class="continue-button" hidden>
-          Continue
-        </button>
-      </div>
-    </section>
-
-    <!-- MY COURSES -->
-    <section class="dashboard-section">
-
-      <div class="section-heading">
-        <h2>My Courses</h2>
-        <p>Your active and pending subscriptions appear here.</p>
       </div>
 
-      <div id="myCourses" class="subscription-list">
-        <p>Loading your courses...</p>
-      </div>
-
-    </section>
-
-    <!-- COURSE CATALOGUE -->
-    <section class="dashboard-section">
-
-      <div class="section-heading">
-        <h2>Explore Courses</h2>
-        <p>Choose a category to browse available courses.</p>
-      </div>
-
-      <div id="courseCategoryTabs" class="category-tabs"></div>
-
-      <div id="courseCatalogue" class="dashboard-grid">
-        <p>Loading available courses...</p>
-      </div>
-
-    </section>
-
-    <!-- SUBSCRIPTION SELECTION -->
-    <section class="dashboard-section" id="subscriptionSection" hidden>
-
-      <div class="section-heading">
-        <h2>Choose Your Subscription</h2>
-        <p id="selectedCourseName">Selected course</p>
-      </div>
-
-      <div class="subscription-options">
-
-        <button class="plan-option" data-plan="monthly">
-          <span class="plan-name">Monthly</span>
-          <strong>UGX 10,000</strong>
-          <small>30 days of access</small>
+      <div class="topbar-right">
+        <button class="icon-btn notif-btn" id="notifBtn" aria-label="Notifications" aria-expanded="false">
+          <span aria-hidden="true">🔔</span>
+          <span class="notif-dot" id="notifDot" hidden></span>
         </button>
 
-        <button class="plan-option" data-plan="yearly">
-          <span class="plan-name">Yearly</span>
-          <strong>UGX 100,000</strong>
-          <small>365 days of access</small>
-          <span class="plan-saving">Save UGX 20,000</span>
-        </button>
-
-      </div>
-
-      <div class="subscription-summary">
-
-        <p>Selected course: <strong id="summaryCourse">None</strong></p>
-        <p>Selected plan: <strong id="summaryPlan">None</strong></p>
-        <p>Total price: <strong id="summaryPrice">UGX 0</strong></p>
-
-        <button id="subscriptionContinue" class="auth-button" disabled>
-          Select a plan to continue
-        </button>
-
-        <p class="subscription-note">
-          After you send the Mobile Money payment, enter the transaction
-          reference below for administrator verification.
-        </p>
-
-      </div>
-
-      <!-- PAYMENT SECTION -->
-      <div id="paymentSection" class="payment-section" hidden>
-
-        <div class="section-heading">
-          <h2>Mobile Money Payment</h2>
-
-          <p>
-            Send <strong id="paymentAmount">UGX 0</strong> to one of the
-            accounts below, then submit the transaction reference.
-          </p>
-        </div>
-
-        <div class="payment-accounts">
-
-          <div class="payment-account">
-            <h3>MTN Mobile Money</h3>
-            <p>Number: <strong>0770401801</strong></p>
-            <p>Name: <strong>Mawejje Kato</strong></p>
-          </div>
-
-          <div class="payment-account">
-            <h3>Airtel Money</h3>
-            <p>Number: <strong>0740132226</strong></p>
-            <p>Name: <strong>Mawejje Kato</strong></p>
-          </div>
-
-        </div>
-
-        <form id="paymentForm" class="payment-form">
-
-          <div class="form-group">
-            <label for="paymentProvider">
-              Select the network you used:
-            </label>
-
-            <select id="paymentProvider" required>
-              <option value="">-- Choose network --</option>
-              <option value="MTN_MOMO">MTN Mobile Money</option>
-              <option value="AIRTEL_MONEY">Airtel Money</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="transactionReference">
-              Transaction Reference / ID:
-            </label>
-
-            <input
-              type="text"
-              id="transactionReference"
-              maxlength="64"
-              minlength="4"
-              required
-              autocomplete="off"
-              placeholder="e.g. 1234567890"
-            >
-
-            <small>
-              Use the transaction ID from your Mobile Money confirmation message.
-            </small>
-          </div>
-
-          <button type="submit" id="paymentSubmit" class="auth-button">
-            Submit Payment for Verification
+        <div class="profile-wrap" id="profileWrap">
+          <button class="profile-trigger" id="profileTrigger" aria-expanded="false" aria-haspopup="true">
+            <span class="avatar" id="avatarInitials">ST</span>
+            <span class="profile-meta">
+              <strong id="profileName">Student</strong>
+              <small id="profileStatus">Active learner</small>
+            </span>
+            <span class="chevron" aria-hidden="true">▾</span>
           </button>
 
-          <p id="paymentMessage" class="auth-message"></p>
-
-        </form>
-
-      </div>
-
-    </section>
-
-    <!-- LEARNING LIBRARY -->
-    <section class="dashboard-section learning-library" id="learningLibrary">
-
-      <div class="section-heading">
-
-        <p class="auth-label">YOUR STUDY CENTRE</p>
-
-        <h2>Learning Resources</h2>
-
-        <p>
-          Access study notes, past papers, revision materials,
-          practical guides and other resources for your subscribed courses.
-        </p>
-
-      </div>
-
-      <!-- COURSE AND RESOURCE FILTERS -->
-      <div class="library-toolbar">
-
-        <select id="libraryCourse">
-          <option value="">Select your course</option>
-        </select>
-
-        <select id="libraryResourceType">
-          <option value="">All resource types</option>
-          <option value="notes">Study Notes</option>
-          <option value="past_paper">Past Papers</option>
-          <option value="revision">Revision Materials</option>
-          <option value="practical_guide">Practical Guides</option>
-          <option value="reference">References</option>
-          <option value="quiz">Quizzes</option>
-          <option value="other">Other Resources</option>
-        </select>
-
-        <input
-          type="search"
-          id="librarySearch"
-          placeholder="Search resources, units or topics..."
-          autocomplete="off"
-        >
-
-        <select id="libraryYear">
-          <option value="">All academic years</option>
-        </select>
-
-        <select id="librarySemester">
-          <option value="">All semesters</option>
-        </select>
-
-        <select id="libraryUnit">
-          <option value="">All units</option>
-        </select>
-
-      </div>
-
-      <!-- RESOURCE RESULTS -->
-      <div
-        id="libraryResourceList"
-        class="library-resource-list"
-        aria-live="polite"
-      >
-
-        <div class="library-empty">
-          Select a course to explore its learning resources.
+          <div class="dropdown profile-dropdown" id="profileDropdown" hidden>
+            <a href="#" class="dropdown-item">My Profile</a>
+            <a href="#" class="dropdown-item">Account Settings</a>
+            <a href="#subscription" class="dropdown-item">Subscription Details</a>
+            <hr class="dropdown-divider">
+            <button class="dropdown-item dropdown-item-danger" id="dropdownLogout">Logout</button>
+          </div>
         </div>
+      </div>
+    </header>
 
+    <!-- CONTENT -->
+    <main class="content" id="mainContent">
+
+      <!-- HERO -->
+      <section class="hero" aria-label="Welcome">
+        <div class="hero-bg" aria-hidden="true"></div>
+        <div class="hero-content">
+          <p class="hero-label">PUMEKA EDUCATION</p>
+          <h1 class="hero-title">Make Today Count.</h1>
+          <p class="hero-desc">
+            Your future is built one lesson at a time. Continue learning,
+            strengthen your knowledge and move closer to your academic goals.
+          </p>
+          <div class="hero-actions">
+            <a href="#courses" class="btn btn-lime">Explore My Courses →</a>
+            <p class="hero-welcome" id="heroWelcome"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATS -->
+      <section class="stats-grid" id="statsGrid" aria-label="Overview">
+        <!-- populated by JS -->
+      </section>
+
+      <!-- MY LEARNING -->
+      <section class="section" id="courses" aria-labelledby="coursesTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="coursesTitle">My Learning</h2>
+            <p class="section-sub">Continue where you left off.</p>
+          </div>
+          <a href="#resources" class="link-arrow">All courses →</a>
+        </div>
+        <div class="course-grid" id="courseGrid">
+          <!-- populated by JS -->
+        </div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section class="section" aria-labelledby="analyticsTitle">
+        <div class="section-head">
+          <h2 id="analyticsTitle">Study Analytics</h2>
+        </div>
+        <div class="analytics-grid">
+          <article class="card chart-card">
+            <div class="card-head">
+              <h3>Weekly Study Activity</h3>
+              <span class="badge badge-muted" id="activityBadge">No data yet</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="weeklyChart" aria-label="Weekly study activity chart"></canvas>
+            </div>
+            <p class="card-foot" id="weeklyHint">
+              Start a lesson and your weekly activity will appear here.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>Learning Progress</h3>
+            </div>
+            <div class="progress-list" id="progressList">
+              <!-- populated by JS -->
+            </div>
+          </article>
+
+          <article class="card streak-card">
+            <div class="card-head">
+              <h3>Study Streak</h3>
+            </div>
+            <div class="streak-main" id="streakMain">
+              <!-- populated by JS -->
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>Performance Overview</h3>
+            </div>
+            <div class="performance-body" id="performanceBody">
+              <!-- populated by JS -->
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- RECENT RESOURCES -->
+      <section class="section" id="resources" aria-labelledby="resourcesTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="resourcesTitle">Recently Added to Your Learning</h2>
+            <p class="section-sub">Fresh materials from your subscribed courses.</p>
+          </div>
+          <a href="#resources" class="link-arrow">View All Resources →</a>
+        </div>
+        <div class="resource-list" id="resourceList">
+          <!-- populated by JS -->
+        </div>
+      </section>
+
+      <!-- UPCOMING -->
+      <section class="section" id="schedule" aria-labelledby="upcomingTitle">
+        <div class="section-head">
+          <h2 id="upcomingTitle">Upcoming Activities</h2>
+        </div>
+        <div class="upcoming-list" id="upcomingList">
+          <!-- populated by JS -->
+        </div>
+      </section>
+
+      <!-- SUBSCRIPTION -->
+      <section class="section" id="subscription" aria-labelledby="subscriptionTitle">
+        <div class="section-head">
+          <h2 id="subscriptionTitle">Subscription Overview</h2>
+        </div>
+        <div class="subscription-grid" id="subscriptionGrid">
+          <!-- populated by JS -->
+        </div>
+      </section>
+
+      <!-- ERROR / RETRY STATE -->
+      <div class="state-panel error-panel" id="errorPanel" hidden>
+        <p>We couldn’t load your dashboard right now.</p>
+        <button class="btn btn-dark" id="retryBtn">Retry</button>
       </div>
 
-    </section>
+    </main>
+  </div>
 
-    <a href="/education/" class="back-link">
-      Explore All Courses →
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <a href="#" class="bottom-item active" data-section="dashboard">
+      <span class="bottom-icon" aria-hidden="true">◈</span> Home
     </a>
+    <a href="#courses" class="bottom-item" data-section="courses">
+      <span class="bottom-icon" aria-hidden="true">▤</span> Courses
+    </a>
+    <a href="#resources" class="bottom-item" data-section="resources">
+      <span class="bottom-icon" aria-hidden="true">▣</span> Resources
+    </a>
+    <a href="#schedule" class="bottom-item" data-section="schedule">
+      <span class="bottom-icon" aria-hidden="true">◷</span> Schedule
+    </a>
+    <a href="#profile" class="bottom-item" data-section="profile">
+      <span class="bottom-icon" aria-hidden="true">○</span> Profile
+    </a>
+  </nav>
 
-  </main>
-
-  <footer class="dashboard-footer">
-    © 2026 PUMEKA EDUCATION
-  </footer>
-
-  <script type="module" src="education-auth.js"></script>
-  <script type="module" src="dashboard-progress.js"></script>
-
+  <script type="module" src="dashboard.js"></script>
 </body>
 </html>
