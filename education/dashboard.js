@@ -1,6 +1,6 @@
 /* ============================================================
    PUMEKA EDUCATION — STUDENT DASHBOARD
-   STEP 2: Study Activity Tracking added
+   STEP 2 (corrected): reads lesson activity from study_activity
    ============================================================ */
 
 function showGlobalError(message) {
@@ -117,16 +117,12 @@ function formatFileSize(bytes) {
    ============================================================ */
 
 const state = {
-  user: null,
-  profile: null,
+  user: null, profile: null,
   subscriptions: [],
-  availableCourses: [],
-  availablePlans: [],
-  librarySubscriptions: [],
-  libraryResources: [],
+  availableCourses: [], availablePlans: [],
+  librarySubscriptions: [], libraryResources: [],
   selectedLibraryCourse: null,
-  selectedCourse: null,
-  selectedPlan: null,
+  selectedCourse: null, selectedPlan: null,
   activity: { weekly: [], streak: null, hasData: false },
   stats: { activeCount: 0, resourceCount: 0, subStatusLabel: "No subscription", subStatusDetail: "Subscribe to a course.", memberSince: "—" }
 };
@@ -163,23 +159,14 @@ if (document.readyState === "loading") {
 }
 
 async function init() {
-  console.log("[Pumeka] init() running. readyState:", document.readyState);
-
+  console.log("[Pumeka] init() running.");
   grabDom();
-  console.log("[Pumeka] DOM grabbed. myCourses el:", !!el.myCourses, "studentName:", !!el.studentName);
-
-  try {
-    bindUI();
-    console.log("[Pumeka] UI bound");
-  } catch (e) {
-    console.error("[Pumeka] bindUI error:", e);
-  }
+  try { bindUI(); } catch (e) { console.error("[Pumeka] bindUI:", e); }
 
   let sessionData, sessionError;
   try {
     const r = await supabase.auth.getSession();
-    sessionData = r.data;
-    sessionError = r.error;
+    sessionData = r.data; sessionError = r.error;
   } catch (e) {
     console.error("[Pumeka] getSession threw:", e);
     showGlobalError("Could not check login session: " + e.message);
@@ -187,13 +174,11 @@ async function init() {
   }
 
   if (sessionError || !sessionData?.session) {
-    console.log("[Pumeka] No session — redirecting to /education/login.html");
     window.location.replace("/education/login.html");
     return;
   }
 
   state.user = sessionData.session.user;
-  console.log("[Pumeka] Session user:", state.user?.id);
 
   try { await loadProfile(); } catch (e) { console.error("[Pumeka] loadProfile:", e); }
   try { renderProfile(); } catch (e) { console.error("[Pumeka] renderProfile:", e); }
@@ -209,19 +194,17 @@ async function init() {
   try { await loadStats(); } catch (e) { console.error("[Pumeka] loadStats:", e); }
   try { renderStats(); } catch (e) { console.error("[Pumeka] renderStats:", e); }
 
-  /* --- NEW: load study activity --- */
+  /* STEP 2: load lesson activity from study_activity */
   try {
     const activity = await loadActivityData();
     state.activity = activity;
-    console.log("[Pumeka] activity loaded:", activity);
+    console.log("[Pumeka] activity:", activity);
     try { renderWeeklyChart(activity.weekly); } catch (e) { console.error("[Pumeka] renderWeeklyChart:", e); }
     try { renderStreak(activity.streak); } catch (e) { console.error("[Pumeka] renderStreak:", e); }
   } catch (e) {
     console.error("[Pumeka] loadActivityData:", e);
     try { renderWeeklyChart([]); } catch {}
   }
-
-  console.log("[Pumeka] init complete");
 }
 
 /* ============================================================
@@ -232,21 +215,14 @@ function bindUI() {
   el.menuBtn?.addEventListener("click", openDrawer);
   el.sidebarClose?.addEventListener("click", closeDrawer);
   el.drawerOverlay?.addEventListener("click", closeDrawer);
-
-  el.profileTrigger?.addEventListener("click", e => {
-    e.stopPropagation();
-    toggleDropdown();
-  });
-
+  el.profileTrigger?.addEventListener("click", e => { e.stopPropagation(); toggleDropdown(); });
   el.notifBtn?.addEventListener("click", () => toast("You have no new notifications right now."));
   el.logoutButton?.addEventListener("click", logout);
   el.dropdownLogout?.addEventListener("click", logout);
-
   document.addEventListener("click", () => closeDropdown());
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") { closeDrawer(); closeDropdown(); }
   });
-
   document.querySelectorAll(".nav-item[data-section]").forEach(item => {
     item.addEventListener("click", () => {
       document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
@@ -254,25 +230,20 @@ function bindUI() {
       closeDrawer();
     });
   });
-
   document.querySelectorAll(".bottom-item").forEach(item => {
     item.addEventListener("click", () => {
       document.querySelectorAll(".bottom-item").forEach(n => n.classList.remove("active"));
       item.classList.add("active");
     });
   });
-
   document.querySelectorAll(".plan-option").forEach(btn => {
     btn.addEventListener("click", () => handlePlanClick(btn));
   });
-
   el.subscriptionContinue?.addEventListener("click", () => {
     if (!state.selectedCourse || !state.selectedPlan) return;
     openPaymentSection();
   });
-
   el.paymentForm?.addEventListener("submit", handlePaymentSubmit);
-
   el.libraryCourse?.addEventListener("change", handleLibraryCourseChange);
   [el.libraryResourceType, el.libraryYear, el.librarySemester, el.libraryUnit].forEach(c => {
     c?.addEventListener("change", renderLibraryResources);
@@ -312,12 +283,7 @@ async function loadProfile() {
     .select("id, full_name, phone, created_at")
     .eq("id", state.user.id)
     .single();
-
-  if (error) {
-    console.error("[Pumeka] profile query error:", error);
-    state.profile = null;
-    return;
-  }
+  if (error) { console.error("[Pumeka] profile error:", error); state.profile = null; return; }
   state.profile = data;
 }
 
@@ -325,14 +291,11 @@ function renderProfile() {
   const profile = state.profile || {};
   const fullName = profile.full_name || "Student";
   const phone = profile.phone || "Not set";
-
   if (el.studentName) el.studentName.textContent = fullName;
   if (el.studentPhone) el.studentPhone.textContent = phone;
   if (el.profileName) el.profileName.textContent = fullName;
-
   const initials = fullName.split(" ").filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   if (el.avatarInitials) el.avatarInitials.textContent = initials || "ST";
-
   if (el.profileStatus) {
     const activeSub = state.subscriptions.find(isSubscriptionCurrentlyActive);
     el.profileStatus.textContent = activeSub ? "Active learner" : "Student";
@@ -353,18 +316,12 @@ async function loadSubscriptions() {
     `)
     .eq("student_id", state.user.id)
     .order("created_at", { ascending: false });
-
-  if (error) {
-    console.error("[Pumeka] subscriptions query error:", error);
-    state.subscriptions = [];
-    return;
-  }
+  if (error) { console.error("[Pumeka] subs error:", error); state.subscriptions = []; return; }
   state.subscriptions = data || [];
 }
 
 function renderMyCourses() {
   if (!el.myCourses) return;
-
   if (!state.subscriptions.length) {
     el.myCourses.innerHTML = `
       <div class="empty-state">
@@ -373,7 +330,6 @@ function renderMyCourses() {
       </div>`;
     return;
   }
-
   el.myCourses.innerHTML = state.subscriptions.map(sub => {
     const course = sub.medical_courses || {};
     const plan = sub.subscription_plans || {};
@@ -382,17 +338,14 @@ function renderMyCourses() {
     const expiry = sub.ends_at ? formatDate(sub.ends_at) : "";
     const remaining = daysUntil(sub.ends_at);
     const isActive = status === "active";
-
     const expiryText = expiry
       ? (isActive
           ? (remaining !== null && remaining >= 0 ? `${remaining} day${remaining === 1 ? "" : "s"} left` : "Expiring soon")
           : `Ended ${expiry}`)
       : "";
-
     const btn = isActive
       ? `<a class="btn btn-dark" href="/education/my-course.html?course=${encodeURIComponent(sub.course_id)}">Continue →</a>`
       : `<a class="btn btn-lime" href="#explore-courses">Renew</a>`;
-
     return `
       <article class="course-card">
         <div class="course-cover">
@@ -420,27 +373,22 @@ function renderMyCourses() {
 
 async function loadCourseCatalogue() {
   if (!el.courseCatalogue) return;
-
   const coursesRes = await supabase
     .from("medical_courses")
     .select("id, course_code, course_name, description")
     .eq("is_available", true)
     .order("course_name");
-
   if (coursesRes.error) {
-    console.error("[Pumeka] catalogue query error:", coursesRes.error);
+    console.error("[Pumeka] catalogue error:", coursesRes.error);
     el.courseCatalogue.innerHTML = `<div class="empty-state"><strong>Could not load courses</strong><p>Please refresh the page.</p></div>`;
     return;
   }
-
   const plansRes = await supabase
     .from("subscription_plans")
     .select("id, plan_code, plan_name, price_ugx, duration_days")
     .eq("is_available", true)
     .order("price_ugx");
-
-  if (plansRes.error) console.error("[Pumeka] plans query error:", plansRes.error);
-
+  if (plansRes.error) console.error("[Pumeka] plans error:", plansRes.error);
   state.availableCourses = coursesRes.data || [];
   state.availablePlans = plansRes.data || [];
   renderPlans();
@@ -448,12 +396,10 @@ async function loadCourseCatalogue() {
 
 function renderCatalogue() {
   if (!el.courseCatalogue) return;
-
   if (!state.availableCourses.length) {
     el.courseCatalogue.innerHTML = `<div class="empty-state"><strong>No courses available</strong><p>Check back soon.</p></div>`;
     return;
   }
-
   el.courseCatalogue.innerHTML = state.availableCourses.map(course => `
     <article class="course-card">
       <div class="course-cover">
@@ -470,7 +416,6 @@ function renderCatalogue() {
       </div>
     </article>
   `).join("");
-
   el.courseCatalogue.querySelectorAll("[data-course-id]").forEach(btn => {
     btn.addEventListener("click", () => {
       const course = state.availableCourses.find(c => c.id === btn.dataset.courseId);
@@ -487,13 +432,11 @@ function selectCourse(course) {
   state.selectedCourse = course;
   state.selectedPlan = null;
   if (!el.subscriptionSection) return;
-
   el.subscriptionSection.hidden = false;
   if (el.selectedCourseName) el.selectedCourseName.textContent = course.course_name;
   if (el.summaryCourse) el.summaryCourse.textContent = course.course_name;
   if (el.summaryPlan) el.summaryPlan.textContent = "None";
   if (el.summaryPrice) el.summaryPrice.textContent = "UGX 0";
-
   document.querySelectorAll(".plan-option").forEach(b => b.classList.remove("selected"));
   hidePaymentSection();
   updateContinueButton();
@@ -517,12 +460,10 @@ function handlePlanClick(button) {
   if (!state.selectedCourse) return;
   const plan = state.availablePlans.find(item => item.plan_code === button.dataset.plan);
   if (!plan) return;
-
   state.selectedPlan = plan;
   hidePaymentSection();
   document.querySelectorAll(".plan-option").forEach(b => b.classList.remove("selected"));
   button.classList.add("selected");
-
   if (el.summaryCourse) el.summaryCourse.textContent = state.selectedCourse.course_name;
   if (el.summaryPlan) el.summaryPlan.textContent = plan.plan_name;
   if (el.summaryPrice) el.summaryPrice.textContent = formatUGX(plan.price_ugx);
@@ -570,11 +511,9 @@ async function handlePaymentSubmit(event) {
   if (!/^[A-Za-z0-9\-_]{4,64}$/.test(reference)) {
     return showMessage(el.paymentMessage, "Transaction reference must be 4–64 letters, numbers, dashes or underscores.");
   }
-
   try {
     if (el.paymentSubmit) { el.paymentSubmit.disabled = true; el.paymentSubmit.textContent = "Submitting..."; }
     showMessage(el.paymentMessage, "Submitting your payment details...");
-
     const { data, error } = await supabase.functions.invoke("student-submit-payment", {
       body: {
         course_id: state.selectedCourse.id,
@@ -583,13 +522,10 @@ async function handlePaymentSubmit(event) {
         transaction_reference: reference
       }
     });
-
     if (error) throw new Error(data?.error || error.message || "Payment submission failed.");
     if (!data?.success) throw new Error(data?.error || "Payment submission failed.");
-
     showMessage(el.paymentMessage, data.message || "Payment submitted. Awaiting administrator verification.", "success");
     el.paymentForm.reset();
-
     await loadSubscriptions();
     await loadLibraryCourses();
     await loadStats();
@@ -610,33 +546,27 @@ async function handlePaymentSubmit(event) {
 async function loadLibraryCourses() {
   if (!el.libraryCourse || !el.libraryResourceList) return;
   el.libraryResourceList.innerHTML = `<p class="library-loading">Loading your learning library…</p>`;
-
   const { data, error } = await supabase
     .from("student_subscriptions")
     .select(`id, course_id, status, starts_at, ends_at, medical_courses(id, course_name)`)
     .eq("student_id", state.user.id)
     .eq("status", "active");
-
   if (error) {
     console.error("[Pumeka] library subs error:", error);
     el.libraryResourceList.innerHTML = `<p class="library-message">Could not load your subscribed courses.</p>`;
     return;
   }
-
   state.librarySubscriptions = (data || []).filter(isSubscriptionCurrentlyActive);
   const map = new Map();
   state.librarySubscriptions.forEach(s => { if (s.medical_courses?.id) map.set(s.medical_courses.id, s.medical_courses); });
   const courses = Array.from(map.values());
-
   if (!courses.length) {
     el.libraryCourse.innerHTML = `<option value="">No active subscriptions</option>`;
     el.libraryResourceList.innerHTML = `<div class="library-empty"><h3>Your learning library is waiting</h3><p>Subscribe to a medical course to access its notes, past papers and revision materials.</p></div>`;
     return;
   }
-
   el.libraryCourse.innerHTML = `<option value="">Select your course</option>` +
     courses.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.course_name)}</option>`).join("");
-
   if (courses.length === 1) {
     el.libraryCourse.value = courses[0].id;
     await loadLibraryResources(courses[0].id);
@@ -670,20 +600,17 @@ async function loadLibraryResources(courseId) {
   state.selectedLibraryCourse = courseId;
   state.libraryResources = [];
   el.libraryResourceList.innerHTML = `<p class="library-loading">Loading learning materials…</p>`;
-
   const { data, error } = await supabase
     .from("learning_resources")
     .select(`id, course_id, title, description, resource_type, academic_year, semester, unit, topic, storage_path, file_size_bytes, mime_type, created_at`)
     .eq("course_id", courseId)
     .eq("is_published", true)
     .order("created_at", { ascending: false });
-
   if (error) {
     console.error("[Pumeka] resources error:", error);
     el.libraryResourceList.innerHTML = `<p class="library-message">Could not load learning materials. Please try again.</p>`;
     return;
   }
-
   state.libraryResources = data || [];
   populateLibraryFilters();
   renderLibraryResources();
@@ -691,7 +618,6 @@ async function loadLibraryResources(courseId) {
 
 function populateLibraryFilters() {
   const uniq = key => [...new Set(state.libraryResources.map(r => r[key]).filter(Boolean))].sort();
-
   if (el.libraryYear) {
     el.libraryYear.innerHTML = `<option value="">All academic years</option>` +
       uniq("academic_year").map(y => `<option value="${escapeHTML(y)}">${escapeHTML(y)}</option>`).join("");
@@ -713,7 +639,6 @@ function getFilteredLibraryResources() {
   const year = el.libraryYear?.value || "";
   const sem = el.librarySemester?.value || "";
   const unit = el.libraryUnit?.value || "";
-
   if (type) f = f.filter(r => r.resource_type === type);
   if (year) f = f.filter(r => String(r.academic_year) === year);
   if (sem) f = f.filter(r => String(r.semester) === sem);
@@ -725,17 +650,14 @@ function getFilteredLibraryResources() {
 function renderLibraryResources() {
   if (!el.libraryResourceList) return;
   const resources = getFilteredLibraryResources();
-
   if (!resources.length) {
     el.libraryResourceList.innerHTML = `<div class="library-empty"><h3>No materials found</h3><p>There are no resources matching your selection. Try changing your filters or search.</p></div>`;
     return;
   }
-
   el.libraryResourceList.innerHTML = resources.map(r => {
     const typeLabel = getResourceTypeLabel(r.resource_type);
     const meta = [r.academic_year, r.semester, r.unit, r.topic].filter(Boolean);
     const size = formatFileSize(r.file_size_bytes);
-
     return `
       <article class="library-resource">
         <div class="library-resource-type">${escapeHTML(typeLabel)}</div>
@@ -751,7 +673,6 @@ function renderLibraryResources() {
         </div>
       </article>`;
   }).join("");
-
   el.libraryResourceList.querySelectorAll("[data-resource-action]").forEach(btn => {
     btn.addEventListener("click", () => handleResourceAction(btn));
   });
@@ -762,7 +683,6 @@ async function handleResourceAction(button) {
   const action = button.dataset.resourceAction;
   const resource = state.libraryResources.find(r => r.id === resourceId);
   if (!resource?.storage_path) return alert("This resource is currently unavailable.");
-
   let newWindow = null;
   if (action === "open") {
     newWindow = window.open("about:blank", "_blank");
@@ -770,21 +690,18 @@ async function handleResourceAction(button) {
     newWindow.document.write(`<!DOCTYPE html><html><head><title>Opening resource...</title><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="font-family:Arial;padding:30px;text-align:center;"><p>Opening your learning material...</p></body></html>`);
     newWindow.document.close();
   }
-
   const orig = button.textContent;
   button.disabled = true;
   button.textContent = action === "download" ? "Preparing download..." : "Opening...";
-
   try {
     const { data, error } = await supabase.storage
       .from("learning-materials")
       .createSignedUrl(resource.storage_path, 300, action === "download" ? { download: true } : {});
     if (error || !data?.signedUrl) throw new Error(error?.message || "Could not create a secure resource link.");
-
     if (action === "open") {
       newWindow.location.href = data.signedUrl;
-      /* NEW: log activity (fire and forget) */
-      logActivity(resource, "resource_open");
+      /* NOTE: Resource activity is NOT logged here.
+         Lesson activity is logged in my-course.js when a lesson is opened. */
     } else {
       const link = document.createElement("a");
       link.href = data.signedUrl;
@@ -793,8 +710,6 @@ async function handleResourceAction(button) {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      /* NEW: log activity (fire and forget) */
-      logActivity(resource, "resource_download");
     }
   } catch (e) {
     console.error("[Pumeka] resource error:", e);
@@ -813,7 +728,6 @@ async function handleResourceAction(button) {
 async function loadStats() {
   const activeSubs = state.subscriptions.filter(isSubscriptionCurrentlyActive);
   let resourceCount = 0;
-
   if (activeSubs.length > 0) {
     const ids = activeSubs.map(s => s.course_id);
     const { count, error } = await supabase
@@ -823,7 +737,6 @@ async function loadStats() {
       .eq("is_published", true);
     if (!error) resourceCount = count || 0;
   }
-
   let subStatusLabel = "No subscription";
   let subStatusDetail = "Subscribe to a course to get started.";
   if (activeSubs.length > 0) {
@@ -834,13 +747,11 @@ async function loadStats() {
     subStatusLabel = "Inactive";
     subStatusDetail = "Your previous subscriptions have expired.";
   }
-
   let memberSince = "—";
   if (state.profile?.created_at) {
     const d = new Date(state.profile.created_at);
     if (!isNaN(d)) memberSince = d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
   }
-
   state.stats = { activeCount: activeSubs.length, resourceCount, subStatusLabel, subStatusDetail, memberSince };
 }
 
@@ -864,60 +775,21 @@ function renderStats() {
 }
 
 /* ============================================================
-   STEP 2: STUDY ACTIVITY — LOGGING + LOADING
+   STEP 2: LOAD LESSON ACTIVITY
    ============================================================ */
 
-/* Log one activity row when a resource is opened or downloaded.
-   Deduped per (student, resource, day) so the same resource opened
-   twice on the same day counts as one activity event. */
-async function logActivity(resource, type) {
-  if (!state.user || !resource?.id) return;
-
-  try {
-    const today = new Date().toISOString().slice(0, 10);
-
-    // Client-side dedupe check
-    const { data: existing } = await supabase
-      .from("study_activity")
-      .select("id")
-      .eq("student_id", state.user.id)
-      .eq("resource_id", resource.id)
-      .eq("activity_date", today)
-      .limit(1);
-
-    if (existing && existing.length > 0) return;
-
-    const { error } = await supabase.from("study_activity").insert({
-      student_id: state.user.id,
-      activity_date: today,
-      activity_type: type,
-      resource_id: resource.id,
-      course_id: resource.course_id || state.selectedLibraryCourse || null
-    });
-
-    if (error && error.code !== "23505") {
-      // 23505 = unique_violation (a race with another tab — safe to ignore)
-      console.warn("[Pumeka] activity log error:", error);
-    }
-  } catch (e) {
-    console.warn("[Pumeka] activity log exception:", e);
-  }
-}
-
-/* Load activity for chart (last 7 days) and streak (last 60 days). */
 async function loadActivityData() {
   if (!state.user) return { weekly: [], streak: null, hasData: false };
-
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-  // --- Chart: last 7 days ---
+  /* --- Chart: last 7 days --- */
   const since = new Date();
   since.setDate(since.getDate() - 6);
   const sinceStr = since.toISOString().slice(0, 10);
 
   const { data: recent, error: recentErr } = await supabase
     .from("study_activity")
-    .select("activity_date")
+    .select("activity_date, page_id, activity_type")
     .eq("student_id", state.user.id)
     .gte("activity_date", sinceStr);
 
@@ -926,18 +798,26 @@ async function loadActivityData() {
     return { weekly: [], streak: null, hasData: false };
   }
 
-  const counts = days.reduce((acc, d) => ({ ...acc, [d]: 0 }), {});
+  /* Count distinct lessons per day (a lesson opened + completed today = 1) */
+  const dayPageSets = new Map();
   (recent || []).forEach(row => {
-    const d = new Date(row.activity_date + "T00:00:00");
+    const key = row.activity_date;
+    if (!dayPageSets.has(key)) dayPageSets.set(key, new Set());
+    dayPageSets.get(key).add(row.page_id);
+  });
+
+  const counts = days.reduce((acc, d) => ({ ...acc, [d]: 0 }), {});
+  dayPageSets.forEach((pages, dateStr) => {
+    const d = new Date(dateStr + "T00:00:00");
     if (isNaN(d)) return;
-    const idx = (d.getDay() + 6) % 7; // Monday = 0
-    counts[days[idx]] = (counts[days[idx]] || 0) + 1;
+    const idx = (d.getDay() + 6) % 7;
+    counts[days[idx]] = (counts[days[idx]] || 0) + pages.size;
   });
 
   const weekly = days.map(day => ({ day, count: counts[day] || 0 }));
   const hasData = (recent || []).length > 0;
 
-  // --- Streak: last 60 days ---
+  /* --- Streak: last 60 days --- */
   const streakSince = new Date();
   streakSince.setDate(streakSince.getDate() - 59);
   const streakSinceStr = streakSince.toISOString().slice(0, 10);
@@ -950,8 +830,6 @@ async function loadActivityData() {
 
   const allDates = new Set((streakRows || []).map(r => r.activity_date));
 
-  // Streak logic: if today has activity, start counting from today.
-  // If today has none but yesterday does, streak continues (still catch-up-able).
   const today = new Date();
   const todayStr = today.toISOString().slice(0, 10);
   const yesterday = new Date(today);
@@ -959,9 +837,7 @@ async function loadActivityData() {
   const yesterdayStr = yesterday.toISOString().slice(0, 10);
 
   let cursor = new Date(today);
-  if (!allDates.has(todayStr)) {
-    if (allDates.has(yesterdayStr)) cursor = yesterday;
-  }
+  if (!allDates.has(todayStr) && allDates.has(yesterdayStr)) cursor = yesterday;
 
   let streakCount = 0;
   let check = new Date(cursor);
@@ -970,7 +846,6 @@ async function loadActivityData() {
     check.setDate(check.getDate() - 1);
   }
 
-  // 7-day visual (same window as chart)
   const sevenDays = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(today);
@@ -987,7 +862,7 @@ async function loadActivityData() {
 }
 
 /* ============================================================
-   STEP 2: WEEKLY CHART — real data
+   STEP 2: WEEKLY CHART
    ============================================================ */
 
 function renderWeeklyChart(weeklyData) {
@@ -995,11 +870,9 @@ function renderWeeklyChart(weeklyData) {
 
   const valid = Array.isArray(weeklyData) && weeklyData.length === 7;
   const hasData = valid && weeklyData.some(d => d.count > 0);
-
   const labels = valid ? weeklyData.map(d => d.day) : ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
   const values = valid ? weeklyData.map(d => d.count) : [0,0,0,0,0,0,0];
 
-  // Update badge
   const card = el.weeklyChart.closest(".card");
   const badge = card?.querySelector(".badge");
   if (badge) {
@@ -1015,7 +888,7 @@ function renderWeeklyChart(weeklyData) {
     data: {
       labels,
       datasets: [{
-        label: "Resources opened",
+        label: "Lessons opened",
         data: values,
         borderColor: "#101114",
         backgroundColor: "rgba(223,255,0,.22)",
@@ -1034,26 +907,15 @@ function renderWeeklyChart(weeklyData) {
           titleFont: { family: "Plus Jakarta Sans", size: 12 },
           bodyFont: { family: "Plus Jakarta Sans", size: 12 },
           padding: 10, cornerRadius: 8, displayColors: false,
-          callbacks: {
-            label: c => `Resources opened: ${c.parsed.y}`
-          }
+          callbacks: { label: c => `Lessons opened: ${c.parsed.y}` }
         }
       },
       scales: {
-        x: {
-          grid: { display: false },
-          ticks: { font: { family: "Plus Jakarta Sans", size: 11 }, color: "#8a909e" }
-        },
+        x: { grid: { display: false }, ticks: { color: "#8a909e", font: { family: "Plus Jakarta Sans", size: 11 } } },
         y: {
           beginAtZero: true,
           suggestedMax: hasData ? undefined : 5,
-          ticks: {
-            precision: 0,
-            stepSize: 1,
-            font: { family: "Plus Jakarta Sans", size: 11 },
-            color: "#8a909e",
-            maxTicksLimit: 5
-          },
+          ticks: { precision: 0, stepSize: 1, color: "#8a909e", maxTicksLimit: 5, font: { family: "Plus Jakarta Sans", size: 11 } },
           grid: { color: "#eceef2" }
         }
       }
@@ -1062,15 +924,12 @@ function renderWeeklyChart(weeklyData) {
 }
 
 /* ============================================================
-   STEP 2: STUDY STREAK — real data
+   STEP 2: STREAK
    ============================================================ */
 
 function renderStreak(streak) {
   if (!el.streakMain) return;
-
-  // No streak — leave the empty state that's already in the HTML
   if (!streak || streak.count === 0) return;
-
   el.streakMain.innerHTML = `
     <div class="streak-number">
       <strong>${streak.count}</strong>
