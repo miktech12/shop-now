@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#101114">
+  <meta name="description" content="Your Pumeka Education profile — account details and subscription history.">
+  <title>My Profile | Pumeka Education</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+
+  <div class="drawer-overlay" id="drawerOverlay" aria-hidden="true"></div>
+
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="sidebar-brand">
+      <a href="/education/" class="brand-link">
+        <span class="brand-mark">P</span>
+        <span class="brand-text">
+          <strong>PUMEKA</strong>
+          <small>Student Portal</small>
+        </span>
+      </a>
+      <button class="sidebar-close" id="sidebarClose" aria-label="Close navigation">✕</button>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Dashboard sections">
+      <a href="/education/dashboard.html" class="nav-item">
+        <span class="nav-icon" aria-hidden="true">◈</span> Dashboard
+      </a>
+      <a href="/education/dashboard.html#my-learning" class="nav-item">
+        <span class="nav-icon" aria-hidden="true">▤</span> My Courses
+      </a>
+      <a href="/education/dashboard.html#explore-courses" class="nav-item">
+        <span class="nav-icon" aria-hidden="true">◫</span> Explore Courses
+      </a>
+      <a href="/education/dashboard.html#learningLibrary" class="nav-item">
+        <span class="nav-icon" aria-hidden="true">▣</span> Learning Resources
+      </a>
+      <a href="/education/medical/" class="nav-item">
+        <span class="nav-icon" aria-hidden="true">✦</span> Medical Hub
+      </a>
+      <a href="/education/profile.html" class="nav-item active">
+        <span class="nav-icon" aria-hidden="true">○</span> My Profile
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="/education/reset-password.html" class="nav-item nav-item-muted">
+        <span class="nav-icon" aria-hidden="true">⚿</span> Change Password
+      </a>
+      <button class="nav-item nav-item-muted logout-btn" id="logoutButton">
+        <span class="nav-icon" aria-hidden="true">⏻</span> Logout
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-wrap" id="mainWrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn" aria-label="Open navigation" aria-expanded="false">☰</button>
+        <div class="breadcrumb">
+          <span class="breadcrumb-root">Student Portal</span>
+          <span class="breadcrumb-sep">/</span>
+          <span class="breadcrumb-current">My Profile</span>
+        </div>
+      </div>
+
+      <div class="topbar-center"></div>
+
+      <div class="topbar-right">
+        <button class="icon-btn notif-btn" id="notifBtn" aria-label="Notifications">
+          <span aria-hidden="true">🔔</span>
+        </button>
+
+        <div class="profile-wrap">
+          <button class="profile-trigger" id="profileTrigger" aria-expanded="false" aria-haspopup="true">
+            <span class="avatar" id="avatarInitials">ST</span>
+            <span class="profile-meta">
+              <strong id="profileName">Student</strong>
+              <small id="profileStatus">Student</small>
+            </span>
+            <span class="chevron" aria-hidden="true">▾</span>
+          </button>
+
+          <div class="dropdown profile-dropdown" id="profileDropdown" hidden>
+            <a href="/education/dashboard.html" class="dropdown-item">Dashboard</a>
+            <a href="/education/reset-password.html" class="dropdown-item">Change Password</a>
+            <hr class="dropdown-divider">
+            <button class="dropdown-item dropdown-item-danger" id="dropdownLogout">Logout</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <section class="profile-hero">
+        <div class="profile-avatar-large" id="profileInitials">ST</div>
+        <div class="profile-hero-text">
+          <h1 id="profileHeroName">Student</h1>
+          <p>Your account details and subscription history.</p>
+        </div>
+        <a href="/education/dashboard.html" class="btn profile-back-btn">← Back to Dashboard</a>
+      </section>
+
+      <div class="profile-grid">
+
+        <article class="card">
+          <div class="card-head">
+            <h3>Account Information</h3>
+          </div>
+          <dl class="info-list">
+            <div>
+              <dt>Full Name</dt>
+              <dd id="profileFullName">—</dd>
+            </div>
+            <div>
+              <dt>Phone Number</dt>
+              <dd id="profilePhone">—</dd>
+            </div>
+            <div>
+              <dt>Member Since</dt>
+              <dd id="profileMemberSince">—</dd>
+            </div>
+            <div>
+              <dt>Account ID</dt>
+              <dd class="mono" id="profileUserId">—</dd>
+            </div>
+          </dl>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h3>Security</h3>
+          </div>
+          <p class="profile-desc">
+            Update your password or manage your account security.
+          </p>
+          <a href="/education/reset-password.html" class="btn btn-dark btn-block">Change Password →</a>
+          <p class="profile-hint">
+            You will be taken to the password reset page.
+          </p>
+        </article>
+
+      </div>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>Subscription History</h2>
+            <p class="section-sub">All your past and current subscriptions.</p>
+          </div>
+        </div>
+        <article class="card">
+          <div id="subscriptionHistory">
+            <div class="empty-state compact">
+              <strong>Loading…</strong>
+              <p>Please wait while we retrieve your subscriptions.</p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <a href="/education/dashboard.html" class="bottom-item">
+      <span class="bottom-icon" aria-hidden="true">◈</span> Home
+    </a>
+    <a href="/education/dashboard.html#my-learning" class="bottom-item">
+      <span class="bottom-icon" aria-hidden="true">▤</span> Courses
+    </a>
+    <a href="/education/dashboard.html#learningLibrary" class="bottom-item">
+      <span class="bottom-icon" aria-hidden="true">▣</span> Resources
+    </a>
+    <a href="/education/medical/" class="bottom-item">
+      <span class="bottom-icon" aria-hidden="true">◫</span> Explore
+    </a>
+    <a href="/education/profile.html" class="bottom-item active">
+      <span class="bottom-icon" aria-hidden="true">○</span> Profile
+    </a>
+  </nav>
+
+  <script type="module" src="profile.js"></script>
+</body>
+</html>
