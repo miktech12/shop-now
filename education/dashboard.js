@@ -1,11 +1,8 @@
 /* ============================================================
-   PUMEKA EDUCATION — STUDENT DASHBOARD (diagnostic version)
-   - Runs even if one section fails
-   - Shows a visible red banner if any JS error occurs
-   - Logs to console for easy debugging
+   PUMEKA EDUCATION — STUDENT DASHBOARD
+   STEP 2: Study Activity Tracking added
    ============================================================ */
 
-/* ---------- Global error banner (visible on the page) ---------- */
 function showGlobalError(message) {
   let banner = document.getElementById("__pumekaErrorBanner");
   if (!banner) {
@@ -29,16 +26,13 @@ window.addEventListener("error", e => {
   console.error("[Pumeka] window.error:", e.message, e.filename, e.lineno);
   showGlobalError(e.message || "Unknown script error");
 });
-
 window.addEventListener("unhandledrejection", e => {
   console.error("[Pumeka] unhandledrejection:", e.reason);
   const msg = e.reason?.message || e.reason?.error_description || String(e.reason);
   showGlobalError("Promise rejected: " + msg);
 });
 
-/* ---------- Supabase ---------- */
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-
 console.log("[Pumeka] Module loaded, supabase import OK");
 
 const SUPABASE_URL = "https://lvcpgeicrulwciiydtia.supabase.co";
@@ -133,6 +127,7 @@ const state = {
   selectedLibraryCourse: null,
   selectedCourse: null,
   selectedPlan: null,
+  activity: { weekly: [], streak: null, hasData: false },
   stats: { activeCount: 0, resourceCount: 0, subStatusLabel: "No subscription", subStatusDetail: "Subscribe to a course.", memberSince: "—" }
 };
 
@@ -150,12 +145,13 @@ function grabDom() {
     "paymentSection", "paymentAmount", "paymentForm", "paymentProvider",
     "transactionReference", "paymentMessage", "paymentSubmit", "libraryCourse",
     "libraryResourceType", "librarySearch", "libraryYear", "librarySemester",
-    "libraryUnit", "libraryResourceList", "weeklyChart"];
+    "libraryUnit", "libraryResourceList", "weeklyChart",
+    "streakMain", "progressList", "performanceBody"];
   ids.forEach(id => { el[id] = document.getElementById(id); });
 }
 
 /* ============================================================
-   BOOT (safe for both DOMContentLoaded and direct call)
+   BOOT
    ============================================================ */
 
 console.log("[Pumeka] Registering init");
@@ -197,50 +193,33 @@ async function init() {
   }
 
   state.user = sessionData.session.user;
-  console.log("[Pumeka] Session user:", state.user?.id, state.user?.email);
+  console.log("[Pumeka] Session user:", state.user?.id);
 
-  /* --- Load each section independently. If one fails, others still run. --- */
+  try { await loadProfile(); } catch (e) { console.error("[Pumeka] loadProfile:", e); }
+  try { renderProfile(); } catch (e) { console.error("[Pumeka] renderProfile:", e); }
 
+  try { await loadSubscriptions(); } catch (e) { console.error("[Pumeka] loadSubscriptions:", e); }
+  try { renderMyCourses(); } catch (e) { console.error("[Pumeka] renderMyCourses:", e); }
+
+  try { await loadCourseCatalogue(); } catch (e) { console.error("[Pumeka] loadCourseCatalogue:", e); }
+  try { renderCatalogue(); } catch (e) { console.error("[Pumeka] renderCatalogue:", e); }
+
+  try { await loadLibraryCourses(); } catch (e) { console.error("[Pumeka] loadLibraryCourses:", e); }
+
+  try { await loadStats(); } catch (e) { console.error("[Pumeka] loadStats:", e); }
+  try { renderStats(); } catch (e) { console.error("[Pumeka] renderStats:", e); }
+
+  /* --- NEW: load study activity --- */
   try {
-    await loadProfile();
-    console.log("[Pumeka] profile:", state.profile);
+    const activity = await loadActivityData();
+    state.activity = activity;
+    console.log("[Pumeka] activity loaded:", activity);
+    try { renderWeeklyChart(activity.weekly); } catch (e) { console.error("[Pumeka] renderWeeklyChart:", e); }
+    try { renderStreak(activity.streak); } catch (e) { console.error("[Pumeka] renderStreak:", e); }
   } catch (e) {
-    console.error("[Pumeka] loadProfile failed:", e);
+    console.error("[Pumeka] loadActivityData:", e);
+    try { renderWeeklyChart([]); } catch {}
   }
-  try { renderProfile(); } catch (e) { console.error("[Pumeka] renderProfile failed:", e); }
-
-  try {
-    await loadSubscriptions();
-    console.log("[Pumeka] subscriptions count:", state.subscriptions.length);
-  } catch (e) {
-    console.error("[Pumeka] loadSubscriptions failed:", e);
-  }
-  try { renderMyCourses(); } catch (e) { console.error("[Pumeka] renderMyCourses failed:", e); }
-
-  try {
-    await loadCourseCatalogue();
-    console.log("[Pumeka] catalogue count:", state.availableCourses.length);
-  } catch (e) {
-    console.error("[Pumeka] loadCourseCatalogue failed:", e);
-  }
-  try { renderCatalogue(); } catch (e) { console.error("[Pumeka] renderCatalogue failed:", e); }
-
-  try {
-    await loadLibraryCourses();
-    console.log("[Pumeka] library courses loaded");
-  } catch (e) {
-    console.error("[Pumeka] loadLibraryCourses failed:", e);
-  }
-
-  try {
-    await loadStats();
-    console.log("[Pumeka] stats:", state.stats);
-  } catch (e) {
-    console.error("[Pumeka] loadStats failed:", e);
-  }
-  try { renderStats(); } catch (e) { console.error("[Pumeka] renderStats failed:", e); }
-
-  try { renderWeeklyChart(); } catch (e) { console.error("[Pumeka] renderWeeklyChart failed:", e); }
 
   console.log("[Pumeka] init complete");
 }
@@ -450,8 +429,7 @@ async function loadCourseCatalogue() {
 
   if (coursesRes.error) {
     console.error("[Pumeka] catalogue query error:", coursesRes.error);
-    el.courseCatalogue.innerHTML = `
-      <div class="empty-state"><strong>Could not load courses</strong><p>Please refresh the page.</p></div>`;
+    el.courseCatalogue.innerHTML = `<div class="empty-state"><strong>Could not load courses</strong><p>Please refresh the page.</p></div>`;
     return;
   }
 
@@ -461,13 +439,10 @@ async function loadCourseCatalogue() {
     .eq("is_available", true)
     .order("price_ugx");
 
-  if (plansRes.error) {
-    console.error("[Pumeka] plans query error:", plansRes.error);
-  }
+  if (plansRes.error) console.error("[Pumeka] plans query error:", plansRes.error);
 
   state.availableCourses = coursesRes.data || [];
   state.availablePlans = plansRes.data || [];
-
   renderPlans();
 }
 
@@ -475,8 +450,7 @@ function renderCatalogue() {
   if (!el.courseCatalogue) return;
 
   if (!state.availableCourses.length) {
-    el.courseCatalogue.innerHTML = `
-      <div class="empty-state"><strong>No courses available</strong><p>Check back soon.</p></div>`;
+    el.courseCatalogue.innerHTML = `<div class="empty-state"><strong>No courses available</strong><p>Check back soon.</p></div>`;
     return;
   }
 
@@ -809,6 +783,8 @@ async function handleResourceAction(button) {
 
     if (action === "open") {
       newWindow.location.href = data.signedUrl;
+      /* NEW: log activity (fire and forget) */
+      logActivity(resource, "resource_open");
     } else {
       const link = document.createElement("a");
       link.href = data.signedUrl;
@@ -817,6 +793,8 @@ async function handleResourceAction(button) {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      /* NEW: log activity (fire and forget) */
+      logActivity(resource, "resource_download");
     }
   } catch (e) {
     console.error("[Pumeka] resource error:", e);
@@ -886,24 +864,162 @@ function renderStats() {
 }
 
 /* ============================================================
-   WEEKLY CHART — flat zero line (no data table exists)
+   STEP 2: STUDY ACTIVITY — LOGGING + LOADING
    ============================================================ */
 
-function renderWeeklyChart() {
+/* Log one activity row when a resource is opened or downloaded.
+   Deduped per (student, resource, day) so the same resource opened
+   twice on the same day counts as one activity event. */
+async function logActivity(resource, type) {
+  if (!state.user || !resource?.id) return;
+
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+
+    // Client-side dedupe check
+    const { data: existing } = await supabase
+      .from("study_activity")
+      .select("id")
+      .eq("student_id", state.user.id)
+      .eq("resource_id", resource.id)
+      .eq("activity_date", today)
+      .limit(1);
+
+    if (existing && existing.length > 0) return;
+
+    const { error } = await supabase.from("study_activity").insert({
+      student_id: state.user.id,
+      activity_date: today,
+      activity_type: type,
+      resource_id: resource.id,
+      course_id: resource.course_id || state.selectedLibraryCourse || null
+    });
+
+    if (error && error.code !== "23505") {
+      // 23505 = unique_violation (a race with another tab — safe to ignore)
+      console.warn("[Pumeka] activity log error:", error);
+    }
+  } catch (e) {
+    console.warn("[Pumeka] activity log exception:", e);
+  }
+}
+
+/* Load activity for chart (last 7 days) and streak (last 60 days). */
+async function loadActivityData() {
+  if (!state.user) return { weekly: [], streak: null, hasData: false };
+
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+  // --- Chart: last 7 days ---
+  const since = new Date();
+  since.setDate(since.getDate() - 6);
+  const sinceStr = since.toISOString().slice(0, 10);
+
+  const { data: recent, error: recentErr } = await supabase
+    .from("study_activity")
+    .select("activity_date")
+    .eq("student_id", state.user.id)
+    .gte("activity_date", sinceStr);
+
+  if (recentErr) {
+    console.warn("[Pumeka] activity load error:", recentErr);
+    return { weekly: [], streak: null, hasData: false };
+  }
+
+  const counts = days.reduce((acc, d) => ({ ...acc, [d]: 0 }), {});
+  (recent || []).forEach(row => {
+    const d = new Date(row.activity_date + "T00:00:00");
+    if (isNaN(d)) return;
+    const idx = (d.getDay() + 6) % 7; // Monday = 0
+    counts[days[idx]] = (counts[days[idx]] || 0) + 1;
+  });
+
+  const weekly = days.map(day => ({ day, count: counts[day] || 0 }));
+  const hasData = (recent || []).length > 0;
+
+  // --- Streak: last 60 days ---
+  const streakSince = new Date();
+  streakSince.setDate(streakSince.getDate() - 59);
+  const streakSinceStr = streakSince.toISOString().slice(0, 10);
+
+  const { data: streakRows } = await supabase
+    .from("study_activity")
+    .select("activity_date")
+    .eq("student_id", state.user.id)
+    .gte("activity_date", streakSinceStr);
+
+  const allDates = new Set((streakRows || []).map(r => r.activity_date));
+
+  // Streak logic: if today has activity, start counting from today.
+  // If today has none but yesterday does, streak continues (still catch-up-able).
+  const today = new Date();
+  const todayStr = today.toISOString().slice(0, 10);
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayStr = yesterday.toISOString().slice(0, 10);
+
+  let cursor = new Date(today);
+  if (!allDates.has(todayStr)) {
+    if (allDates.has(yesterdayStr)) cursor = yesterday;
+  }
+
+  let streakCount = 0;
+  let check = new Date(cursor);
+  while (allDates.has(check.toISOString().slice(0, 10)) && streakCount < 365) {
+    streakCount++;
+    check.setDate(check.getDate() - 1);
+  }
+
+  // 7-day visual (same window as chart)
+  const sevenDays = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    sevenDays.push({
+      label: days[(d.getDay() + 6) % 7],
+      done: allDates.has(key),
+      today: key === todayStr
+    });
+  }
+
+  return { weekly, streak: { count: streakCount, days: sevenDays }, hasData };
+}
+
+/* ============================================================
+   STEP 2: WEEKLY CHART — real data
+   ============================================================ */
+
+function renderWeeklyChart(weeklyData) {
   if (!el.weeklyChart || typeof Chart === "undefined") return;
+
+  const valid = Array.isArray(weeklyData) && weeklyData.length === 7;
+  const hasData = valid && weeklyData.some(d => d.count > 0);
+
+  const labels = valid ? weeklyData.map(d => d.day) : ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  const values = valid ? weeklyData.map(d => d.count) : [0,0,0,0,0,0,0];
+
+  // Update badge
+  const card = el.weeklyChart.closest(".card");
+  const badge = card?.querySelector(".badge");
+  if (badge) {
+    badge.textContent = hasData ? "This week" : "No data yet";
+    badge.className = "badge " + (hasData ? "badge-active" : "badge-muted");
+  }
+
   const ctx = el.weeklyChart.getContext("2d");
   if (el.weeklyChart._chart) el.weeklyChart._chart.destroy();
 
   el.weeklyChart._chart = new Chart(ctx, {
     type: "line",
     data: {
-      labels: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+      labels,
       datasets: [{
-        label: "Minutes",
-        data: [0,0,0,0,0,0,0],
+        label: "Resources opened",
+        data: values,
         borderColor: "#101114",
-        backgroundColor: "rgba(223,255,0,.20)",
-        fill: true, tension: 0.4, pointRadius: 3,
+        backgroundColor: "rgba(223,255,0,.22)",
+        fill: true, tension: 0.4, pointRadius: 4,
         pointBackgroundColor: "#dfff00",
         pointBorderColor: "#101114",
         pointBorderWidth: 2, borderWidth: 2
@@ -913,14 +1029,65 @@ function renderWeeklyChart() {
       responsive: true, maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
-        tooltip: { backgroundColor: "#101114", padding: 10, cornerRadius: 8, displayColors: false }
+        tooltip: {
+          backgroundColor: "#101114",
+          titleFont: { family: "Plus Jakarta Sans", size: 12 },
+          bodyFont: { family: "Plus Jakarta Sans", size: 12 },
+          padding: 10, cornerRadius: 8, displayColors: false,
+          callbacks: {
+            label: c => `Resources opened: ${c.parsed.y}`
+          }
+        }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: "#8a909e" } },
-        y: { beginAtZero: true, suggestedMax: 60, grid: { color: "#eceef2" }, ticks: { color: "#8a909e", maxTicksLimit: 5 } }
+        x: {
+          grid: { display: false },
+          ticks: { font: { family: "Plus Jakarta Sans", size: 11 }, color: "#8a909e" }
+        },
+        y: {
+          beginAtZero: true,
+          suggestedMax: hasData ? undefined : 5,
+          ticks: {
+            precision: 0,
+            stepSize: 1,
+            font: { family: "Plus Jakarta Sans", size: 11 },
+            color: "#8a909e",
+            maxTicksLimit: 5
+          },
+          grid: { color: "#eceef2" }
+        }
       }
     }
   });
+}
+
+/* ============================================================
+   STEP 2: STUDY STREAK — real data
+   ============================================================ */
+
+function renderStreak(streak) {
+  if (!el.streakMain) return;
+
+  // No streak — leave the empty state that's already in the HTML
+  if (!streak || streak.count === 0) return;
+
+  el.streakMain.innerHTML = `
+    <div class="streak-number">
+      <strong>${streak.count}</strong>
+      <span>day${streak.count === 1 ? "" : "s"} streak</span>
+    </div>
+    <div class="streak-days">
+      ${streak.days.map(d => `
+        <div class="streak-day">
+          <span class="streak-dot ${d.done ? "done" : ""} ${d.today ? "today" : ""}">${d.done ? "✓" : ""}</span>
+          <span>${d.label}</span>
+        </div>
+      `).join("")}
+    </div>
+    <p style="font-size:.76rem;color:var(--text-3);margin:0;">
+      Keep learning every day to build consistency.
+    </p>
+  `;
 }
 
 /* ============================================================
