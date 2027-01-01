@@ -1,6 +1,6 @@
 /* ============================================================
    PUMEKA EDUCATION — STUDENT DASHBOARD
-   STEP 2 (corrected): reads lesson activity from study_activity
+   STEP 3: real learning progress from lesson completions
    ============================================================ */
 
 function showGlobalError(message) {
@@ -124,7 +124,8 @@ const state = {
   selectedLibraryCourse: null,
   selectedCourse: null, selectedPlan: null,
   activity: { weekly: [], streak: null, hasData: false },
-  stats: { activeCount: 0, resourceCount: 0, subStatusLabel: "No subscription", subStatusDetail: "Subscribe to a course.", memberSince: "—" }
+  progress: { totalLessons: 0, completedCount: 0, perCourse: [] },
+  stats: { activeCount: 0, resourceCount: 0, memberSince: "—" }
 };
 
 /* ============================================================
@@ -192,7 +193,18 @@ async function init() {
   try { await loadLibraryCourses(); } catch (e) { console.error("[Pumeka] loadLibraryCourses:", e); }
 
   try { await loadStats(); } catch (e) { console.error("[Pumeka] loadStats:", e); }
+
+  /* STEP 3: load progress from course_pages + study_activity */
+  try {
+    state.progress = await loadProgressData();
+    console.log("[Pumeka] progress:", state.progress);
+  } catch (e) {
+    console.error("[Pumeka] loadProgressData:", e);
+    state.progress = { totalLessons: 0, completedCount: 0, perCourse: [] };
+  }
+
   try { renderStats(); } catch (e) { console.error("[Pumeka] renderStats:", e); }
+  try { renderProgressCard(state.progress); } catch (e) { console.error("[Pumeka] renderProgressCard:", e); }
 
   /* STEP 2: load lesson activity from study_activity */
   try {
@@ -700,8 +712,6 @@ async function handleResourceAction(button) {
     if (error || !data?.signedUrl) throw new Error(error?.message || "Could not create a secure resource link.");
     if (action === "open") {
       newWindow.location.href = data.signedUrl;
-      /* NOTE: Resource activity is NOT logged here.
-         Lesson activity is logged in my-course.js when a lesson is opened. */
     } else {
       const link = document.createElement("a");
       link.href = data.signedUrl;
@@ -729,41 +739,68 @@ async function loadStats() {
   const activeSubs = state.subscriptions.filter(isSubscriptionCurrentlyActive);
   let resourceCount = 0;
   if (activeSubs.length > 0) {
-    const ids = activeSubs.map(s => s.course_id);
-    const { count, error } = await supabase
-      .from("learning_resources")
-      .select("*", { count: "exact", head: true })
-      .in("course_id", ids)
-      .eq("is_published", true);
-    if (!error) resourceCount = count || 0;
-  }
-  let subStatusLabel = "No subscription";
-  let subStatusDetail = "Subscribe to a course to get started.";
-  if (activeSubs.length > 0) {
-    const latest = activeSubs[0];
-    subStatusLabel = latest.subscription_plans?.plan_name || "Active";
-    subStatusDetail = latest.ends_at ? `Active until ${formatDate(latest.ends_at)}` : "Active subscription";
-  } else if (state.subscriptions.length > 0) {
-    subStatusLabel = "Inactive";
-    subStatusDetail = "Your previous subscriptions have expired.";
+    const ids = activeSubs.map(s => s.course_id).filter(Boolean);
+    if (ids.length) {
+      const { count, error } = await supabase
+        .from("learning_resources")
+        .select("*", { count: "exact", head: true })
+        .in("course_id", ids)
+        .eq("is_published", true);
+      if (!error) resourceCount = count || 0;
+    }
   }
   let memberSince = "—";
   if (state.profile?.created_at) {
     const d = new Date(state.profile.created_at);
     if (!isNaN(d)) memberSince = d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
   }
-  state.stats = { activeCount: activeSubs.length, resourceCount, subStatusLabel, subStatusDetail, memberSince };
+  state.stats = { activeCount: activeSubs.length, resourceCount, memberSince };
 }
 
 function renderStats() {
   if (!el.statsGrid) return;
   const s = state.stats;
+  const p = state.progress || { totalLessons: 0, completedCount: 0 };
+
+  let studyProgressLabel = "None";
+  let studyProgressDetail = "Complete lessons to see progress.";
+  if (p.totalLessons > 0) {
+    const pct = Math.round((p.completedCount / p.totalLessons) * 100);
+    studyProgressLabel = pct + "%";
+    studyProgressDetail = `${p.completedCount} of ${p.totalLessons} lesson${p.totalLessons === 1 ? "" : "s"} completed.`;
+  }
+
   const cards = [
-    { icon: "▤", value: s.activeCount > 0 ? s.activeCount : null, emptyText: "None", label: "My Courses", desc: "Subscribed and currently active." },
-    { icon: "▣", value: s.resourceCount > 0 ? s.resourceCount : null, emptyText: "None", label: "Learning Resources", desc: "Available materials across your courses." },
-    { icon: "◈", value: s.subStatusLabel, isText: true, label: "Subscription", desc: s.subStatusDetail },
-    { icon: "◷", value: s.memberSince, isText: true, label: "Member Since", desc: "Your learning journey with Pumeka." }
+    {
+      icon: "▤",
+      value: s.activeCount > 0 ? s.activeCount : null,
+      emptyText: "None",
+      label: "My Courses",
+      desc: "Subscribed and currently active."
+    },
+    {
+      icon: "▣",
+      value: s.resourceCount > 0 ? s.resourceCount : null,
+      emptyText: "None",
+      label: "Learning Resources",
+      desc: "Available materials across your courses."
+    },
+    {
+      icon: "✓",
+      value: p.completedCount > 0 ? p.completedCount : null,
+      emptyText: "None yet",
+      label: "Lessons Completed",
+      desc: "Lessons you have marked as complete."
+    },
+    {
+      icon: "◈",
+      value: studyProgressLabel,
+      isText: true,
+      label: "Study Progress",
+      desc: studyProgressDetail
+    }
   ];
+
   el.statsGrid.innerHTML = cards.map(c => `
     <article class="stat-card">
       <div class="stat-top"><span class="stat-icon" aria-hidden="true">${c.icon}</span></div>
@@ -775,14 +812,122 @@ function renderStats() {
 }
 
 /* ============================================================
-   STEP 2: LOAD LESSON ACTIVITY
+   STEP 3: LOAD PROGRESS FROM course_pages + study_activity
+   ============================================================ */
+
+async function loadProgressData() {
+  const activeSubs = state.subscriptions.filter(s =>
+    isSubscriptionCurrentlyActive(s) && s.course_id
+  );
+
+  /* Dedupe courses (in case of renewals) */
+  const seenCourses = new Set();
+  const uniqueSubs = activeSubs.filter(s => {
+    if (seenCourses.has(s.course_id)) return false;
+    seenCourses.add(s.course_id);
+    return true;
+  });
+
+  const courseIds = uniqueSubs.map(s => s.course_id);
+  if (!courseIds.length) {
+    return { totalLessons: 0, completedCount: 0, perCourse: [] };
+  }
+
+  /* Query published course_pages + completions in parallel */
+  const [pagesRes, completionsRes] = await Promise.all([
+    supabase
+      .from("course_pages")
+      .select("id, course_id")
+      .in("course_id", courseIds)
+      .eq("is_published", true),
+    supabase
+      .from("study_activity")
+      .select("page_id, course_id")
+      .eq("student_id", state.user.id)
+      .eq("activity_type", "lesson_complete")
+  ]);
+
+  if (pagesRes.error) console.warn("[Pumeka] pages query error:", pagesRes.error);
+  if (completionsRes.error) console.warn("[Pumeka] completions query error:", completionsRes.error);
+
+  const allPages = pagesRes.data || [];
+  const completions = completionsRes.data || [];
+
+  /* Total published lessons per course */
+  const totalsPerCourse = {};
+  allPages.forEach(p => {
+    totalsPerCourse[p.course_id] = (totalsPerCourse[p.course_id] || 0) + 1;
+  });
+
+  /* Distinct completed page_ids */
+  const completedPageIds = new Set();
+  const completedByCourse = {};
+  completions.forEach(c => {
+    completedPageIds.add(c.page_id);
+    if (c.course_id) {
+      if (!completedByCourse[c.course_id]) completedByCourse[c.course_id] = new Set();
+      completedByCourse[c.course_id].add(c.page_id);
+    }
+  });
+
+  /* Per-course progress (only courses with at least one published lesson) */
+  const perCourse = uniqueSubs.map(sub => {
+    const course = sub.medical_courses || {};
+    const total = totalsPerCourse[sub.course_id] || 0;
+    const done = completedByCourse[sub.course_id]?.size || 0;
+    return {
+      courseId: sub.course_id,
+      courseName: course.course_name || "Course",
+      completed: done,
+      total: total,
+      percent: total > 0 ? Math.round((done / total) * 100) : 0
+    };
+  }).filter(c => c.total > 0);
+
+  const totalLessons = Object.values(totalsPerCourse).reduce((a, b) => a + b, 0);
+
+  return {
+    totalLessons,
+    completedCount: completedPageIds.size,
+    perCourse
+  };
+}
+
+function renderProgressCard(progressData) {
+  if (!el.progressList) return;
+
+  if (!progressData || !progressData.perCourse || !progressData.perCourse.length) {
+    el.progressList.innerHTML = `
+      <div class="empty-state compact">
+        <strong>No lessons to track yet</strong>
+        <p>Open a course from My Learning and complete lessons to see your progress.</p>
+      </div>`;
+    return;
+  }
+
+  el.progressList.innerHTML = progressData.perCourse.map(c => {
+    const percent = c.percent;
+    return `
+      <div class="progress-row">
+        <div class="progress-row-head">
+          <strong>${escapeHTML(c.courseName)}</strong>
+          <span>${c.completed} / ${c.total} lesson${c.total === 1 ? "" : "s"}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill ${percent > 0 ? "lime" : ""}" style="width:${percent}%"></div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+/* ============================================================
+   STEP 2: LOAD LESSON ACTIVITY (weekly chart + streak)
    ============================================================ */
 
 async function loadActivityData() {
   if (!state.user) return { weekly: [], streak: null, hasData: false };
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-  /* --- Chart: last 7 days --- */
   const since = new Date();
   since.setDate(since.getDate() - 6);
   const sinceStr = since.toISOString().slice(0, 10);
@@ -798,7 +943,7 @@ async function loadActivityData() {
     return { weekly: [], streak: null, hasData: false };
   }
 
-  /* Count distinct lessons per day (a lesson opened + completed today = 1) */
+  /* Distinct lessons per day */
   const dayPageSets = new Map();
   (recent || []).forEach(row => {
     const key = row.activity_date;
@@ -817,7 +962,7 @@ async function loadActivityData() {
   const weekly = days.map(day => ({ day, count: counts[day] || 0 }));
   const hasData = (recent || []).length > 0;
 
-  /* --- Streak: last 60 days --- */
+  /* Streak: last 60 days */
   const streakSince = new Date();
   streakSince.setDate(streakSince.getDate() - 59);
   const streakSinceStr = streakSince.toISOString().slice(0, 10);
